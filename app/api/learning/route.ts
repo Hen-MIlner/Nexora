@@ -4,7 +4,6 @@ import { buildNextSession, masteryLabel, clampScore } from "@/lib/learning/engin
 import type {
   LearningEvaluation,
   LearningQuestion,
-  LearningRequest,
   LearningSessionState,
 } from "@/lib/learning/types";
 import { DIAGNOSTIC_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
@@ -51,16 +50,15 @@ function parseEvaluation(value: unknown): LearningEvaluation {
   if (score === null || !feedback || !nextStep) {
     throw new Error("The learning engine returned an incomplete evaluation.");
   }
-  return { score, feedback, misconception };
+  return { score, feedback, misconception, nextStep };
 }
 
 function isSession(value: unknown): value is LearningSessionState {
-  if (!isRecord(value)) return false;
+  if (!isRecord(value) || !isRecord(value.question)) return false;
   return (
     cleanText(value.subject, 80) !== null &&
     cleanText(value.topic, 120) !== null &&
     ["diagnostic", "explanation", "practice", "review"].includes(String(value.stage)) &&
-    isRecord(value.question) &&
     cleanText(value.question.prompt, 1200) !== null &&
     cleanText(value.question.concept, 160) !== null &&
     typeof value.attempts === "number" && Number.isInteger(value.attempts) && value.attempts >= 0 &&

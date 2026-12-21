@@ -27,6 +27,7 @@ export class AiProviderError extends Error {
 
 export async function generateTutorReply(
   messages: ChatMessage[],
+  systemPrompt: string = TUTOR_SYSTEM_PROMPT,
 ): Promise<TutorReply> {
   const apiKey = process.env.GROQ_API_KEY;
 
@@ -48,7 +49,7 @@ export async function generateTutorReply(
         temperature: 0.5,
         max_completion_tokens: 1200,
         messages: [
-          { role: "system", content: TUTOR_SYSTEM_PROMPT },
+          { role: "system", content: systemPrompt },
           ...messages,
         ],
       }),
