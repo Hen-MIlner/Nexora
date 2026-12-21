@@ -152,7 +152,7 @@ export default function Home() {
                 {active && <button className="quiet-button" onClick={resetSession}><RotateCcw size={15} /> New session</button>}
               </div>
 
-              {!active ? (
+              {!session || !result ? (
                 <div className="start-layout">
                   <form className="start-form" onSubmit={startSession}>
                     <label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g. Mathematics" maxLength={80} required /></label>
