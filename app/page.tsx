@@ -2,203 +2,243 @@
 
 import { FormEvent, useState } from "react";
 import {
-  ArrowRight, BookOpen, BrainCircuit, CalendarDays, Check, ChevronRight,
-  CircleHelp, Clock3, FileText, GraduationCap, LayoutDashboard, Library,
-  MessageCircle, Plus, Send, Sparkles, Target, TrendingUp, X,
+  ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
+  CircleHelp, GraduationCap, Library, Loader2, RotateCcw, Send,
+  Sparkles, Target, TrendingUp, X,
 } from "lucide-react";
+import type {
+  LearningEvaluation,
+  LearningQuestion,
+  LearningSessionState,
+} from "@/lib/learning/types";
 
-type Message = { role: "user" | "assistant"; content: string };
-type Section = "Overview" | "AI Tutor" | "Library" | "Practice" | "Planner" | "Progress";
+type EngineResult = {
+  stage: LearningSessionState["stage"];
+  question: LearningQuestion;
+  explanation: string;
+  evaluation: LearningEvaluation | null;
+  mastery: number;
+  evidenceCount: number;
+  masteryLabel: "starting" | "developing" | "secure" | "strong";
+  nextAction: string;
+  session: LearningSessionState;
+};
 
-const navigation: { label: Section; icon: typeof LayoutDashboard }[] = [
-  { label: "Overview", icon: LayoutDashboard },
-  { label: "AI Tutor", icon: MessageCircle },
+type Section = "Understanding Engine" | "My learning" | "Library";
+
+const nav: { label: Section; icon: typeof BrainCircuit }[] = [
+  { label: "Understanding Engine", icon: BrainCircuit },
+  { label: "My learning", icon: TrendingUp },
   { label: "Library", icon: Library },
-  { label: "Practice", icon: BrainCircuit },
-  { label: "Planner", icon: CalendarDays },
-  { label: "Progress", icon: TrendingUp },
 ];
 
-const suggestions = [
-  { title: "Explain a difficult idea", detail: "Build understanding one step at a time.", prompt: "Help me understand a difficult topic. Start by asking what I already know." },
-  { title: "Check my understanding", detail: "Find gaps before they become problems.", prompt: "Test my understanding of a topic by asking me one question at a time. Explain any gaps in my reasoning." },
-  { title: "Work through a question", detail: "Get hints and reasoning, not just an answer.", prompt: "Help me work through a question without giving me the final answer straight away." },
+const topicExamples = [
+  { subject: "Mathematics", topic: "Linear equations" },
+  { subject: "Science", topic: "Photosynthesis" },
+  { subject: "English", topic: "Analysing persuasive techniques" },
 ];
 
 export default function Home() {
-  const [section, setSection] = useState<Section>("Overview");
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
+  const [section, setSection] = useState<Section>("Understanding Engine");
+  const [subject, setSubject] = useState("");
+  const [topic, setTopic] = useState("");
+  const [session, setSession] = useState<LearningSessionState | null>(null);
+  const [result, setResult] = useState<EngineResult | null>(null);
+  const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function sendMessage(value = input) {
-    const content = value.trim();
-    if (!content || busy) return;
-    const next = [...messages, { role: "user" as const, content }];
-    setMessages(next);
-    setInput("");
+  async function callEngine(payload: Record<string, unknown>) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch("/api/learning", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify(payload),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "The tutor could not respond. Please try again.");
-      setMessages([...next, { role: "assistant", content: data.reply }]);
+      if (!response.ok) {
+        throw new Error(data.error || "The Understanding Engine could not respond. Try again.");
+      }
+      const next = data as EngineResult;
+      setResult(next);
+      setSession(next.session);
+      setAnswer("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void sendMessage();
+  function startSession(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    if (!subject.trim() || !topic.trim() || busy) return;
+    setSession(null);
+    setResult(null);
+    setAnswer("");
+    void callEngine({ action: "diagnose", subject: subject.trim(), topic: topic.trim() });
   }
 
-  const startTutor = (prompt?: string) => {
-    setSection("AI Tutor");
-    if (prompt) void sendMessage(prompt);
-  };
+  function submitAnswer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !answer.trim() || busy) return;
+    void callEngine({ action: "respond", session, answer: answer.trim() });
+  }
+
+  function resetSession() {
+    setSession(null);
+    setResult(null);
+    setAnswer("");
+    setError("");
+  }
+
+  const active = Boolean(session && result);
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="#" onClick={() => setSection("Overview")}>
-          <span className="brand-mark"><Sparkles size={19} /></span>
-          <span>Nexora</span>
-          <span className="brand-beta">BETA</span>
-        </a>
-        <div className="workspace-label">WORKSPACE</div>
-        <nav className="nav-list" aria-label="Main navigation">
-          {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`nav-item ${section === label ? "active" : ""}`} onClick={() => setSection(label)}>
-              <Icon size={18} strokeWidth={1.8} />
-              <span>{label}</span>
-              {label === "AI Tutor" && <span className="nav-dot" />}
+    <div className="nexora-shell">
+      <aside className="nexora-sidebar">
+        <button className="nexora-brand" onClick={() => { resetSession(); setSection("Understanding Engine"); }}>
+          <span className="brand-symbol"><Sparkles size={19} /></span>
+          <span>Nexora</span><span className="brand-tag">LEARN</span>
+        </button>
+        <div className="nav-caption">YOUR WORKSPACE</div>
+        <nav className="nexora-nav" aria-label="Main navigation">
+          {nav.map(({ label, icon: Icon }) => (
+            <button key={label} onClick={() => setSection(label)} className={section === label ? "selected" : ""}>
+              <Icon size={18} /><span>{label}</span>
+              {label === "Understanding Engine" && <span className="nav-active-dot" />}
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="help-card">
-            <div className="help-icon"><CircleHelp size={17} /></div>
-            <strong>Learning should make sense.</strong>
-            <p>Nexora helps you understand the reasoning, not memorise an answer.</p>
-            <button onClick={() => startTutor("I am not sure where to start. Help me choose a topic to learn.")}>Talk to your tutor <ArrowRight size={14} /></button>
-          </div>
-          <div className="profile-row">
-            <div className="avatar">N</div>
-            <div><strong>My workspace</strong><span>Personal learning space</span></div>
-          </div>
+        <div className="sidebar-note">
+          <div className="sidebar-note-icon"><CircleHelp size={17} /></div>
+          <strong>Learning, not answer-copying.</strong>
+          <p>Nexora checks what you understand, then adapts the next step to you.</p>
+        </div>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">N</div>
+          <div><strong>My learning space</strong><span>Personal workspace</span></div>
         </div>
       </aside>
 
-      <main className="main-area">
-        <header className="topbar">
-          <div className="breadcrumb">Workspace <ChevronRight size={14} /> <strong>{section}</strong></div>
-          <div className="topbar-right"><span className="status-dot" /> Your learning space</div>
+      <main className="nexora-main">
+        <header className="nexora-topbar">
+          <div className="crumb">Workspace <ChevronRight size={14} /> <strong>{section}</strong></div>
+          <div className="top-status"><span /> Built around your understanding</div>
         </header>
 
-        {section === "Overview" && (
-          <div className="page-content">
-            <section className="welcome-row">
+        {section === "Understanding Engine" && (
+          <div className="engine-page">
+            <section className="engine-intro">
               <div>
-                <div className="eyebrow"><span className="eyebrow-line" /> YOUR LEARNING WORKSPACE</div>
-                <h1>Make learning <span>click.</span></h1>
-                <p className="welcome-copy">A place to work through difficult topics, test what you know, and build real understanding.</p>
+                <div className="eyebrow"><span /> THE NEXORA UNDERSTANDING ENGINE</div>
+                <h1>Learn it. <em>Understand it.</em><br />Remember it.</h1>
+                <p className="intro-copy">Not another chatbot that hands you an answer. Nexora finds what you know, spots what you’re missing, and guides you through the next step.</p>
               </div>
-              <button className="primary-button" onClick={() => startTutor()}><Sparkles size={16} /> Start learning <ArrowRight size={16} /></button>
+              <div className="intro-art" aria-hidden="true">
+                <div className="art-ring ring-a" /><div className="art-ring ring-b" />
+                <div className="art-core"><BrainCircuit size={39} /></div>
+                <span className="art-node node-a"><Target size={16} /></span>
+                <span className="art-node node-b"><BookOpen size={16} /></span>
+                <span className="art-node node-c"><CheckCircle2 size={16} /></span>
+              </div>
             </section>
 
-            <section className="feature-panel">
-              <div className="feature-copy">
-                <div className="feature-kicker"><BrainCircuit size={15} /> THE NEXORA METHOD</div>
-                <h2>Don't just get the answer.<br /><span>Understand why.</span></h2>
-                <p>Your tutor starts with what you already know, explains the parts that are unclear, then checks whether it has actually made sense.</p>
-                <button className="light-button" onClick={() => startTutor("I want to learn something properly. Ask me what subject and topic I want to work on.")}>Try the AI tutor <ArrowRight size={15} /></button>
+            <section className="engine-workspace">
+              <div className="workspace-heading">
+                <div><div className="eyebrow">YOUR NEXT LEARNING SESSION</div><h2>{active ? "Your session is underway" : "What do you want to understand?"}</h2></div>
+                {active && <button className="quiet-button" onClick={resetSession}><RotateCcw size={15} /> New session</button>}
               </div>
-              <div className="learning-steps">
-                {[
-                  ["01", "Find your starting point", "See what you already understand."],
-                  ["02", "Work through the idea", "Get an explanation that makes sense."],
-                  ["03", "Put it into practice", "Answer a question and get feedback."],
-                ].map(([number, title, description]) => (
-                  <div className="step-row" key={number}>
-                    <span className="step-number">{number}</span>
-                    <div><strong>{title}</strong><p>{description}</p></div>
-                    <Check size={16} className="step-check" />
+
+              {!active ? (
+                <div className="start-layout">
+                  <form className="start-form" onSubmit={startSession}>
+                    <label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g. Mathematics" maxLength={80} required /></label>
+                    <label>Topic<input value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g. Linear equations" maxLength={120} required /></label>
+                    <button className="start-button" type="submit" disabled={!subject.trim() || !topic.trim() || busy}>
+                      {busy ? <><Loader2 className="spin" size={17} /> Preparing your session</> : <>Start learning <ArrowRight size={17} /></>}
+                    </button>
+                    <p className="form-hint">Your first question is designed to find your starting point. You do not need to prepare.</p>
+                  </form>
+                  <div className="examples-panel">
+                    <div className="examples-title"><Sparkles size={16} /> NEED AN IDEA?</div>
+                    <p>Choose a topic to get started.</p>
+                    {topicExamples.map(item => (
+                      <button key={item.topic} onClick={() => { setSubject(item.subject); setTopic(item.topic); }}>
+                        <span><strong>{item.topic}</strong><small>{item.subject}</small></span><ChevronRight size={16} />
+                      </button>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="feature-orb orb-one" /><div className="feature-orb orb-two" />
-            </section>
-
-            <div className="section-heading">
-              <div><div className="eyebrow">GET STARTED</div><h2>What do you want to work on?</h2></div>
-              <span className="subtle-label">Choose a starting point</span>
-            </div>
-            <section className="starter-grid">
-              {suggestions.map((item, index) => {
-                const Icon = [BookOpen, Target, BrainCircuit][index];
-                return <button className="starter-card" key={item.title} onClick={() => startTutor(item.prompt)}>
-                  <span className={`starter-icon icon-${index}`}><Icon size={19} /></span>
-                  <span className="starter-title">{item.title}</span>
-                  <span className="starter-detail">{item.detail}</span>
-                  <span className="starter-arrow"><ArrowRight size={16} /></span>
-                </button>;
-              })}
-            </section>
-
-            <section className="bottom-grid">
-              <div className="empty-progress panel-card">
-                <div className="panel-title"><div><div className="eyebrow">YOUR PROGRESS</div><h3>Your understanding map</h3></div><TrendingUp size={19} /></div>
-                <div className="empty-state">
-                  <div className="empty-illustration"><Target size={23} /></div>
-                  <strong>Your progress starts here.</strong>
-                  <p>Complete a learning session and Nexora will start building a picture of what you understand and what to work on next.</p>
-                  <button className="text-button" onClick={() => startTutor("Help me start my first learning session.")}>Start your first session <ArrowRight size={14} /></button>
                 </div>
-              </div>
-              <div className="quick-links panel-card">
-                <div className="eyebrow">YOUR STUDY SPACE</div><h3>Keep everything together.</h3>
-                <p>Your notes, practice questions and study plans will live here as you build your workspace.</p>
-                <button onClick={() => setSection("Library")}><FileText size={16} /> Open your library <ArrowRight size={14} /></button>
-                <button onClick={() => setSection("Planner")}><Clock3 size={16} /> View your study planner <ArrowRight size={14} /></button>
-              </div>
+              ) : (
+                <div className="session-layout">
+                  <div className="session-main">
+                    <div className="session-meta"><span>{session.subject}</span><ChevronRight size={13} /><strong>{session.topic}</strong><span className="stage-pill">{result.stage === "diagnostic" ? "STARTING POINT" : "PRACTICE"}</span></div>
+                    <div className="question-block">
+                      <div className="question-label"><span className="question-number">{result.evidenceCount === 0 ? "01" : String(result.evidenceCount + 1).padStart(2, "0")}</span> YOUR NEXT QUESTION</div>
+                      <h3>{result.question.prompt}</h3>
+                      <p className="question-help">Think it through and explain your reasoning. It’s okay if you’re unsure — that helps Nexora work out what to teach next.</p>
+                    </div>
+                    {result.evaluation && (
+                      <div className="feedback-card">
+                        <div className="feedback-title"><CheckCircle2 size={17} /> FEEDBACK ON YOUR LAST ANSWER</div>
+                        <p>{result.evaluation.feedback}</p>
+                        {result.evaluation.misconception && <div className="misconception"><strong>Something to revisit</strong><span>{result.evaluation.misconception}</span></div>}
+                        <div className="next-step"><strong>Next step</strong><span>{result.nextAction}</span></div>
+                      </div>
+                    )}
+                    <form className="answer-form" onSubmit={submitAnswer}>
+                      <label htmlFor="learning-answer">YOUR THINKING</label>
+                      <textarea id="learning-answer" value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Write your answer here. Show how you worked it out..." rows={4} maxLength={3000} required disabled={busy} />
+                      {error && <div className="engine-error"><X size={15} /> {error}</div>}
+                      <div className="answer-actions">
+                        <span>{answer.length}/3000</span>
+                        <button className="start-button" type="submit" disabled={!answer.trim() || busy}>
+                          {busy ? <><Loader2 className="spin" size={16} /> Checking your thinking</> : <>Submit answer <Send size={16} /></>}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                  <aside className="understanding-panel">
+                    <div className="map-heading"><div className="map-icon"><BrainCircuit size={18} /></div><div><strong>Understanding map</strong><span>For this session</span></div></div>
+                    <div className="mastery-number">{result.mastery}<small>/100</small></div>
+                    <div className="mastery-bar"><span style={{ width: result.mastery + "%" }} /></div>
+                    <div className="mastery-caption">{result.masteryLabel === "starting" ? "Starting point" : result.masteryLabel === "developing" ? "Developing" : result.masteryLabel === "secure" ? "Secure understanding" : "Strong understanding"}</div>
+                    <div className="map-divider" />
+                    <div className="map-stat"><span>Evidence collected</span><strong>{result.evidenceCount}</strong></div>
+                    <div className="map-stat"><span>Questions answered</span><strong>{session.attempts}</strong></div>
+                    <div className="map-note"><Target size={16} /><p>Progress changes as Nexora sees evidence in your answers. One correct answer does not mean you have mastered a topic.</p></div>
+                  </aside>
+                </div>
+              )}
+              {error && !active && <div className="engine-error start-error"><X size={15} /> {error}</div>}
+            </section>
+
+            <section className="method-strip">
+              <div className="method-title"><div className="eyebrow">HOW NEXORA WORKS</div><h2>A learning loop that adapts.</h2></div>
+              <div className="method-step"><span>01</span><strong>Diagnose</strong><p>Find your starting point.</p></div>
+              <div className="method-step"><span>02</span><strong>Explain</strong><p>Make the difficult parts clear.</p></div>
+              <div className="method-step"><span>03</span><strong>Challenge</strong><p>Apply the idea yourself.</p></div>
+              <div className="method-step"><span>04</span><strong>Adapt</strong><p>Choose what to work on next.</p></div>
             </section>
           </div>
         )}
 
-        {section === "AI Tutor" && (
-          <div className="tutor-page">
-            <div className="tutor-heading"><div className="eyebrow"><span className="eyebrow-line" /> YOUR LEARNING PARTNER</div><h1>Let's work it <span>out.</span></h1><p>Ask about a topic, share a question, or tell Nexora what is confusing. The goal is to help you understand it.</p></div>
-            <div className="tutor-window">
-              <div className="tutor-window-head"><div className="tutor-avatar"><Sparkles size={17} /></div><div><strong>Nexora tutor</strong><span><i /> Ready to help you learn</span></div><span className="tutor-mode">LEARNING MODE</span></div>
-              <div className="chat-area">
-                {messages.length === 0 ? <div className="chat-empty"><div className="chat-emblem"><GraduationCap size={27} /></div><h2>What are we learning today?</h2><p>Start with a subject, a question, or something that has not quite clicked yet.</p><div className="chat-suggestions">{suggestions.map(s => <button key={s.title} onClick={() => void sendMessage(s.prompt)}><span>{s.title}</span><ArrowRight size={14} /></button>)}</div></div> :
-                  <div className="message-list">{messages.map((message, index) => <div key={index} className={`chat-message ${message.role}`}><span className="message-label">{message.role === "assistant" ? "NEXORA" : "YOU"}</span><p>{message.content}</p></div>)}{busy && <div className="chat-message assistant"><span className="message-label">NEXORA</span><p className="thinking">Thinking through this<span>...</span></p></div>}</div>}
-              </div>
-              {error && <div className="chat-error"><X size={14} /> {error}</div>}
-              <form className="chat-composer" onSubmit={submit}><input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask a question or describe what you're stuck on..." disabled={busy} /><button type="submit" disabled={!input.trim() || busy} aria-label="Send message"><Send size={17} /></button></form>
-              <div className="tutor-disclaimer">Nexora is here to help you learn. Check important information and ask follow-up questions.</div>
-            </div>
+        {section === "My learning" && (
+          <div className="secondary-page">
+            <div className="eyebrow">YOUR LEARNING RECORD</div><h1>Understanding takes evidence.</h1>
+            <p>Your topic map will grow as you complete sessions in the Understanding Engine. We do not invent progress or fill this page with placeholder statistics.</p>
+            <div className="empty-learning"><div><TrendingUp size={23} /></div><strong>No learning evidence yet</strong><span>Complete your first session to begin building your understanding record.</span><button className="start-button" onClick={() => setSection("Understanding Engine")}>Start a session <ArrowRight size={16} /></button></div>
           </div>
         )}
 
-        {section !== "Overview" && section !== "AI Tutor" && (
-          <div className="coming-page">
-            <div className="coming-icon">{section === "Library" ? <Library size={24} /> : section === "Practice" ? <BrainCircuit size={24} /> : section === "Planner" ? <CalendarDays size={24} /> : <TrendingUp size={24} />}</div>
-            <div className="eyebrow">YOUR LEARNING WORKSPACE</div>
-            <h1>{section === "Library" ? "Your resources, in one place." : section === "Practice" ? "Practice with purpose." : section === "Planner" ? "A plan that works for you." : "See what you understand."}</h1>
-            <p>{section === "Library" ? "Your notes and study materials will be organised here so Nexora can help you learn from the resources you use." : section === "Practice" ? "Practice sessions will help you apply ideas, spot gaps in your reasoning and build confidence." : section === "Planner" ? "Your study plan will help turn upcoming work into clear, manageable next steps." : "As you complete learning sessions, this space will show the topics you understand and the ones to revisit."}</p>
-            <div className="coming-note"><Sparkles size={16} /><span>This section is being built. The AI tutor is the first working part of your learning workspace.</span></div>
-            <button className="primary-button" onClick={() => startTutor("Help me start a learning session. Ask me what subject and topic I want to work on.")}>Start with the AI tutor <ArrowRight size={16} /></button>
-            <button className="back-link" onClick={() => setSection("Overview")}>Back to overview</button>
+        {section === "Library" && (
+          <div className="secondary-page">
+            <div className="eyebrow">YOUR STUDY MATERIALS</div><h1>A home for the things you learn from.</h1>
+            <p>The library will let you organise class notes and resources so future learning sessions can use the material you actually study from.</p>
+            <div className="empty-learning"><div><BookOpen size={23} /></div><strong>Your library is not connected yet</strong><span>File uploads and source-grounded tutoring are planned next. Nothing has been uploaded or stored yet.</span><button className="start-button" onClick={() => setSection("Understanding Engine")}>Back to learning <ArrowRight size={16} /></button></div>
           </div>
         )}
       </main>
