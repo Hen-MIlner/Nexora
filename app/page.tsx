@@ -181,6 +181,12 @@ export default function Home() {
                       <h3>{result.question.prompt}</h3>
                       <p className="question-help">Think it through and explain your reasoning. It’s okay if you’re unsure — that helps Nexora work out what to teach next.</p>
                     </div>
+                    {result.explanation && (
+                      <section className="explanation-card" aria-label="Concept explanation">
+                        <div className="explanation-heading"><Sparkles size={15} /> THE IDEA TO TAKE AWAY</div>
+                        <p>{result.explanation}</p>
+                      </section>
+                    )}
                     {result.evaluation && (
                       <div className="feedback-card">
                         <div className="feedback-title"><CheckCircle2 size={17} /> FEEDBACK ON YOUR LAST ANSWER</div>
