@@ -1,34 +1,63 @@
 # Nexora
 
-**An AI-powered learning operating system for students.**
+**An AI that teaches, not just answers.**
 
-Nexora brings tutoring, personal study materials, adaptive practice, learning insights, and study planning into one workspace.
+Nexora is an AI-powered learning workspace for secondary-school students. Its central feature is the **Understanding Engine**: a learning loop that diagnoses what a student knows, evaluates their reasoning, explains gaps and adapts the next question.
 
-## Vision
+## Understanding Engine foundation
 
-Help students understand what they are learning, identify what they need to practise, and build effective study habits — rather than simply giving them answers.
+The first engine endpoint is `POST /api/learning`.
 
-## Planned core modules
+### Start a diagnostic session
 
-- **AI Tutor** — guided explanations, hints, and step-by-step learning support.
-- **Knowledge Library** — organise notes, worksheets, and learning resources.
-- **Adaptive Practice** — create practice activities from a student's learning materials.
-- **Learning Insights** — track topics, progress, and areas to revisit.
-- **Study Planner** — organise assignments, revision, and upcoming assessments.
+```json
+{
+  "action": "diagnose",
+  "subject": "Mathematics",
+  "topic": "Linear equations"
+}
+```
 
-## Initial technology direction
+The response contains a diagnostic question and a session object. Keep that session object and send it back with the student's answer.
+
+### Respond to a question
+
+```json
+{
+  "action": "respond",
+  "session": {
+    "subject": "Mathematics",
+    "topic": "Linear equations",
+    "stage": "diagnostic",
+    "question": {
+      "prompt": "Solve 2x + 3 = 11. Explain your first step.",
+      "questionType": "short_answer",
+      "concept": "isolating the variable"
+    },
+    "attempts": 0,
+    "mastery": 0,
+    "evidenceCount": 0
+  },
+  "answer": "I subtract 3 from both sides first."
+}
+```
+
+The response includes feedback on the reasoning, a misconception when one is identified, an application question, and an updated mastery estimate. Mastery is an estimate based on answer evidence; it is not a formal grade.
+
+## Technology
 
 - Next.js and TypeScript
-- Supabase for database and authentication
-- Server-side AI integration
+- Groq for server-side AI inference
+- Supabase is planned for persistent student learning data
 - Vercel for deployment
 
-The final stack and feature scope will be confirmed during development.
+## Environment
 
-## Project status
+Copy `.env.example` into your local environment and configure `GROQ_API_KEY`. The API key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
 
-Early development. This repository is being established for Cosmo Hacks 2026. Features will be implemented and documented as the project is built.
+## Current limitations
 
-## Important
-
-Nexora is a new project. Existing projects may inform the team's experience, but their code and substantially identical implementations will not be reused.
+- Learning sessions are currently stateless on the server; the client must retain and return the session object.
+- Mastery updates are in-memory calculations returned with each response. Persistent evidence, authentication, rate limiting and database-backed session ownership are not implemented yet.
+- The existing chat tutor remains a separate endpoint at `/api/chat`.
+- Configure a Groq key before testing live AI responses.
