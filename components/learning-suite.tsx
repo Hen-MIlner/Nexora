@@ -50,17 +50,18 @@ export default function LearningSuite({ nodes, edges, selectedConceptId, onSelec
   const [startedMissions, setStartedMissions] = useState<string[]>([]);
   const [practiceEvents, setPracticeEvents] = useState<PracticeEvent[]>([]);
   const selected = nodes.find((node) => node.id === selectedConceptId) ?? nodes[0];
-  const relationships = selected ? edges.flatMap((edge) => {
-    if (edge.source === selected.id) {
-      const node = nodes.find((item) => item.id === edge.target);
-      return node ? [{ node, direction: "outgoing" as const, label: edge.label }] : [];
+  const relationships: Array<{ node: AtlasNode; direction: "incoming" | "outgoing"; label?: string }> = [];
+  if (selected) {
+    for (const edge of edges) {
+      if (edge.source === selected.id) {
+        const node = nodes.find((item) => item.id === edge.target);
+        if (node) relationships.push({ node, direction: "outgoing", label: edge.label });
+      } else if (edge.target === selected.id) {
+        const node = nodes.find((item) => item.id === edge.source);
+        if (node) relationships.push({ node, direction: "incoming", label: edge.label });
+      }
     }
-    if (edge.target === selected.id) {
-      const node = nodes.find((item) => item.id === edge.source);
-      return node ? [{ node, direction: "incoming" as const, label: edge.label }] : [];
-    }
-    return [];
-  }) : [];
+  }
   const missions = [...nodes].filter((node) => node.status !== "secure").sort((a, b) => {
     const priority = { needs_attention: 0, developing: 1, not_assessed: 2, secure: 3 };
     return priority[a.status] - priority[b.status];
