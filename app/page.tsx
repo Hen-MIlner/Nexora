@@ -76,21 +76,6 @@ const demoEdges: AtlasEdge[] = [
   { source: "word-problems", target: "variables", label: "uses" },
 ];
 
-function ActivityChart() {
-  return (
-    <div className="activity-chart">
-      <div className="chart-y-labels"><span>4h</span><span>3h</span><span>2h</span><span>1h</span><span>0</span></div>
-      <svg viewBox="0 0 640 180" preserveAspectRatio="none" role="img" aria-label="Sample study activity across seven days">
-        {[20, 57, 94, 131, 168].map((y) => <line key={y} x1="0" x2="640" y1={y} y2={y} className="chart-gridline" />)}
-        <path d="M0 130 C40 126 48 88 92 98 S150 136 184 112 S246 50 276 70 S340 105 368 82 S425 42 460 61 S525 113 552 77 S605 48 640 34 L640 168 L0 168 Z" className="chart-area" />
-        <path d="M0 130 C40 126 48 88 92 98 S150 136 184 112 S246 50 276 70 S340 105 368 82 S425 42 460 61 S525 113 552 77 S605 48 640 34" className="chart-line" />
-        {[[0,130],[92,98],[184,112],[276,70],[368,82],[460,61],[552,77],[640,34]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="4" className="chart-point" />)}
-      </svg>
-      <div className="chart-x-labels"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
-    </div>
-  );
-}
-
 export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
@@ -207,6 +192,7 @@ export default function Home() {
   const overallMastery = assessedNodes.length ? Math.round(assessedNodes.reduce((sum, node) => sum + (node.mastery ?? 0), 0) / assessedNodes.length) : 0;
   const secureCount = liveNodes.filter((node) => node.status === "secure").length;
   const attentionCount = liveNodes.filter((node) => node.status === "needs_attention").length;
+  const practiceEvidenceCount = Object.values(progressOverrides).reduce((sum, item) => sum + item.evidenceCount, 0);
   useEffect(() => {
     let cancelled = false;
     async function refreshRecommendation() {
@@ -287,8 +273,8 @@ export default function Home() {
             <section className="overview-lower">
               <div className="activity-panel">
                 <div className="panel-heading"><div><span className="section-kicker">02 / LEARNING RHYTHM</span><h3>Activity over the week</h3></div><span className="chart-period">LAST 7 DAYS</span></div>
-                <div className="activity-total"><strong>4.2h</strong><span>focused learning <b>↑ 18%</b></span></div>
-                <ActivityChart />
+                <div className="activity-total"><strong>{practiceEvidenceCount}</strong><span>practice evidence records <b>{practiceEvidenceCount > 0 ? "SAVED IN THIS BROWSER" : "NO PRACTICE YET"}</b></span></div>
+                <div className="activity-evidence-state"><div className="activity-evidence-mark"><Activity size={20} /></div><p>{practiceEvidenceCount > 0 ? "Your recorded practice is reflected in the concept mastery and evidence totals." : "Complete a learning session to create your first practice record. NEXORA will show evidence here instead of inventing study hours."}</p><small>Practice evidence is currently stored on this device only.</small></div>
               </div>
               <div className="focus-panel">
                 <span className="section-kicker">03 / RECOMMENDED NEXT</span>
