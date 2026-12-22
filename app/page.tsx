@@ -35,7 +35,7 @@ type Section = "Overview" | "My subjects" | "Subject workspace" | "Knowledge map
 type ProgressOverride = { mastery: number; evidenceCount: number; nextStep: string };
 type ProgressRecord = { topic:string; concept:string; mastery_score:number; evidence_count:number; last_evidence_at:string; subject:string; next_step:string };
 type EvidenceRecord = { id:string; subject:string; topic:string; concept:string; question:string; answer:string; score:number; feedback:string; next_step:string; created_at:string };
-type Recommendation = { concept: string; mastery: number | null; recommendation: string; explanation: string; exercise: string; source: "ai" | "fallback" };
+type Recommendation = { concept: string; topic?: string; subject?: string; mastery: number | null; recommendation: string; explanation: string; exercise: string; source: "ai" | "fallback" };
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
   { label: "Overview", icon: GraduationCap },
@@ -210,8 +210,7 @@ export default function Home() {
     return { ...node, mastery: saved.mastery, evidenceCount: saved.evidenceCount, nextStep: saved.nextStep, status };
   }), [progressOverrides]);
   const selectedConcept = liveNodes.find((node) => node.id === selectedConceptId) ?? liveNodes[0];
-  const assessedNodes = liveNodes.filter((node) => node.mastery !== null);
-  const overallMastery = assessedNodes.length ? Math.round(assessedNodes.reduce((sum, node) => sum + (node.mastery ?? 0), 0) / assessedNodes.length) : 0;
+  const overallMastery = progressRecords.length ? Math.round(progressRecords.reduce((sum, record) => sum + Number(record.mastery_score), 0) / progressRecords.length) : 0;
   const secureCount = liveNodes.filter((node) => node.status === "secure").length;
   const attentionCount = liveNodes.filter((node) => node.status === "needs_attention").length;
   const practiceEvidenceCount = progressRecords.reduce((sum, item) => sum + Number(item.evidence_count), 0);
@@ -306,7 +305,7 @@ export default function Home() {
                 {recommendation?.exercise && <div className="recommendation-exercise"><strong>TRY NEXT</strong><span>{recommendation.exercise}</span></div>}
                 <div className="focus-meter"><span style={{ width: `${recommendation?.mastery ?? 0}%` }} /></div>
                 <div className="focus-meter-label"><span>{recommendation?.concept ?? "Recommended focus"}</span><strong>{recommendation?.mastery == null ? "NEW" : `${recommendation.mastery}%`}</strong></div>
-                <button className="focus-button" disabled={!recommendation} onClick={() => recommendation && openStudyTopic("Mathematics", recommendation.concept)}>Work on this concept <ArrowRight size={16} /></button>
+                <button className="focus-button" disabled={!recommendation} onClick={() => { if (!recommendation) return; if (recommendation.topic) openStudyTopic(recommendation.subject ?? "Learning", recommendation.topic); else setSection("Start learning"); }}>Work on this concept <ArrowRight size={16} /></button>
                 {recommendation?.source === "fallback" && <small className="recommendation-note">Rule-based recommendation while AI is unavailable.</small>}
               </div>
             </section>
