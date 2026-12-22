@@ -7,9 +7,11 @@ import {
   Sparkles, Target, TrendingUp, X,
 } from "lucide-react";
 import type {
+  LearningDimension,
   LearningEvaluation,
   LearningQuestion,
   LearningSessionState,
+  UnderstandingMap,
 } from "@/lib/learning/types";
 
 type EngineResult = {
@@ -22,9 +24,17 @@ type EngineResult = {
   masteryLabel: "starting" | "developing" | "secure" | "strong";
   nextAction: string;
   session: LearningSessionState;
+  understandingMap: UnderstandingMap;
 };
 
 type Section = "Understanding Engine" | "My learning" | "Library";
+
+const dimensionLabels: Record<LearningDimension, string> = {
+  conceptualUnderstanding: "Conceptual understanding",
+  reasoning: "Reasoning",
+  accuracy: "Accuracy",
+  application: "Application",
+};
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
   { label: "Understanding Engine", icon: BrainCircuit },
@@ -191,6 +201,17 @@ export default function Home() {
                       <div className="feedback-card">
                         <div className="feedback-title"><CheckCircle2 size={17} /> FEEDBACK ON YOUR LAST ANSWER</div>
                         <p>{result.evaluation.feedback}</p>
+                        <div className="rubric-grid" aria-label="Assessment rubric">
+                          {(Object.entries(result.evaluation.dimensions) as [LearningDimension, { score: number; evidence: string | null }][]).map(([key, dimension]) => (
+                            <div className="rubric-item" key={key}>
+                              <div className="rubric-label"><strong>{dimensionLabels[key]}</strong><span>{dimension.score}/4</span></div>
+                              <div className="rubric-bar"><span style={{ width: `${dimension.score * 25}%` }} /></div>
+                              {dimension.evidence && <small>Evidence: “{dimension.evidence}”</small>}
+                            </div>
+                          ))}
+                        </div>
+                        {result.evaluation.demonstratedPoints.length > 0 && <div className="evidence-list"><strong>What you demonstrated</strong><ul>{result.evaluation.demonstratedPoints.map((point, index) => <li key={index}>{point}</li>)}</ul></div>}
+                        {result.evaluation.knowledgeGaps.length > 0 && <div className="evidence-list gaps"><strong>Areas to work on</strong><ul>{result.evaluation.knowledgeGaps.map((gap, index) => <li key={index}>{gap}</li>)}</ul></div>}
                         {result.evaluation.misconception && <div className="misconception"><strong>Something to revisit</strong><span>{result.evaluation.misconception}</span></div>}
                         <div className="next-step"><strong>Next step</strong><span>{result.nextAction}</span></div>
                       </div>
@@ -215,6 +236,15 @@ export default function Home() {
                     <div className="map-divider" />
                     <div className="map-stat"><span>Evidence collected</span><strong>{result.evidenceCount}</strong></div>
                     <div className="map-stat"><span>Questions answered</span><strong>{session.attempts}</strong></div>
+                    <div className="map-branches" aria-label="Concepts in this topic">
+                      {result.understandingMap.nodes.map(node => (
+                        <div className={`map-branch-node status-${node.status}`} key={node.id}>
+                          <span className="map-branch-dot" />
+                          <div><strong>{node.label}</strong><small>{node.status.replaceAll("_", " ")} · {node.evidenceCount} evidence item{node.evidenceCount === 1 ? "" : "s"}</small></div>
+                        </div>
+                      ))}
+                      {result.understandingMap.nodes.length === 0 && <p className="map-empty">Concepts appear here as Nexora collects evidence from your answers.</p>}
+                    </div>
                     <div className="map-note"><Target size={16} /><p>Progress changes as Nexora sees evidence in your answers. One correct answer does not mean you have mastered a topic.</p></div>
                   </aside>
                 </div>
