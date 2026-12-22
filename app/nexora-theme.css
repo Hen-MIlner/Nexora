@@ -1,0 +1,78 @@
+/* NEXORA warm palette: white, yellow and orange. */
+.nexora-shell{
+  --nx-bg:#fff;
+  --nx-surface:#fff;
+  --nx-surface-2:#fff9e8;
+  --nx-text:#191919;
+  --nx-muted:#55534d;
+  --nx-line:#e8e2d4;
+  --nx-accent:#f2c400;
+  --nx-accent-strong:#dcae00;
+  --nx-orange:#f07824;
+  background:var(--nx-bg);
+  color:var(--nx-text);
+}
+.nexora-shell[data-theme="dark"]{
+  --nx-bg:#171717;
+  --nx-surface:#202020;
+  --nx-surface-2:#29251b;
+  --nx-text:#fffdf7;
+  --nx-muted:#c2bdb1;
+  --nx-line:#403a2d;
+  --nx-accent:#ffd52e;
+  --nx-accent-strong:#f2bd00;
+  --nx-orange:#ff8b3d;
+}
+.nexora-shell .nexora-sidebar,.nexora-shell .nexora-topbar{background:var(--nx-surface);border-color:var(--nx-line)}
+.nexora-shell .brand-symbol,.nexora-shell .sidebar-note-icon,.nexora-shell .profile-avatar{background:var(--nx-accent);color:#171717}
+.nexora-shell .brand-tag{background:var(--nx-surface-2);color:var(--nx-orange)}
+.nexora-shell .nexora-nav button{color:var(--nx-muted)}
+.nexora-shell .nexora-nav button:hover,.nexora-shell .nexora-nav button.selected{background:var(--nx-surface-2);color:var(--nx-text);border-color:var(--nx-orange)}
+.nexora-shell .nav-active-dot{background:var(--nx-orange)}
+.nexora-shell .sidebar-note{background:var(--nx-surface-2);border-color:var(--nx-line)}
+.nexora-shell .sidebar-note strong,.nexora-shell .sidebar-profile strong,.nexora-shell .crumb strong{color:var(--nx-text)}
+.nexora-shell .sidebar-note p,.nexora-shell .sidebar-profile span,.nexora-shell .crumb{color:var(--nx-muted)}
+.nexora-shell .section-kicker,.nexora-shell .eyebrow{color:var(--nx-muted)}
+.nexora-shell .greeting-period,.nexora-shell .hero-score>div:last-child>strong,.nexora-shell .concept-mastery{color:var(--nx-orange)}
+.nexora-shell .ring-track{stroke:var(--nx-line)}
+.nexora-shell .ring-progress{stroke:var(--nx-orange)}
+.nexora-shell .overview-hero h1,.nexora-shell .overview-hero h2,.nexora-shell .overview-section-heading h2,.nexora-shell .page-intro h1,.nexora-shell .record-page h1,.nexora-shell .library-page h1,.nexora-shell .panel-heading h3,.nexora-shell .focus-panel h3{color:var(--nx-text)}
+.nexora-shell .overview-hero>div:first-child>p,.nexora-shell .page-intro>p,.nexora-shell .atlas-module-head p,.nexora-shell .focus-panel p{color:var(--nx-muted)}
+.nexora-shell .metric-ribbon,.nexora-shell .subject-launcher,.nexora-shell .subject-tile,.nexora-shell .atlas-module,.nexora-shell .activity-panel,.nexora-shell .focus-panel,.nexora-shell .record-summary>div,.nexora-shell .record-table,.nexora-shell .library-feature,.nexora-shell .library-row,.nexora-shell .engine-workspace,.nexora-shell .ls-card,.nexora-shell .concept-detail-main,.nexora-shell .concept-detail-side{background:var(--nx-surface);border-color:var(--nx-line);color:var(--nx-text);box-shadow:none}
+.nexora-shell .subject-tile:hover,.nexora-shell .library-row:hover,.nexora-shell .record-table-row:hover{background:var(--nx-surface-2);border-color:var(--nx-orange)}
+.nexora-shell .subject-tile strong,.nexora-shell .subject-tile span,.nexora-shell .subject-tile small,.nexora-shell .record-table-row strong,.nexora-shell .record-table-row b,.nexora-shell .library-row strong,.nexora-shell .library-feature h2,.nexora-shell .atlas-inspector h3,.nexora-shell .atlas-inspector strong{color:var(--nx-text)}
+.nexora-shell .subject-tile svg,.nexora-shell .library-row svg,.nexora-shell .text-action,.nexora-shell .inspector-open-button{color:var(--nx-orange)}
+.nexora-shell .text-action,.nexora-shell .focus-button,.nexora-shell .inspector-open-button,.nexora-shell .start-button,.nexora-shell .ls-button.ls-primary{background:var(--nx-accent);border-color:var(--nx-accent);color:#171717}
+.nexora-shell .text-action:hover,.nexora-shell .focus-button:hover,.nexora-shell .inspector-open-button:hover,.nexora-shell .start-button:hover:not(:disabled),.nexora-shell .ls-button.ls-primary:hover:not(:disabled){background:var(--nx-orange);border-color:var(--nx-orange);color:#171717}
+.nexora-shell .focus-meter span,.nexora-shell .mastery-bar span,.nexora-shell .rubric-bar span,.nexora-shell .ls-progress span{background:var(--nx-orange)}
+.nexora-shell .atlas-canvas-wrap,.nexora-shell .atlas-inspector,.nexora-shell .atlas-canvas,.nexora-shell .atlas-canvas svg,.nexora-shell .understanding-panel,.nexora-shell .examples-panel,.nexora-shell .explanation-card,.nexora-shell .feedback-card,.nexora-shell .rubric-grid,.nexora-shell .map-branch-node,.nexora-shell .ls-concept-picker,.nexora-shell .ls-gap-summary>div,.nexora-shell .ls-empty,.nexora-shell .ls-explain-guide,.nexora-shell .ls-guide-note,.nexora-shell .ls-feedback{background:var(--nx-surface-2);border-color:var(--nx-line);color:var(--nx-text)}
+.nexora-shell .atlas-node-core{stroke:var(--nx-orange)}
+.nexora-shell .atlas-node-label,.nexora-shell .atlas-node-score{fill:var(--nx-text)}
+.nexora-shell .atlas-edge{stroke:var(--nx-line)}
+.nexora-shell .atlas-edge-label{fill:var(--nx-muted)}
+.nexora-shell .atlas-live-dot,.nexora-shell .ribbon-pulse{background:var(--nx-orange)}
+.nexora-shell .ls-shell{background:var(--nx-bg);color:var(--nx-text)}
+.nexora-shell .ls-shell h2,.nexora-shell .ls-shell h3,.nexora-shell .ls-shell .ls-title{color:var(--nx-text)}
+.nexora-shell .ls-shell p,.nexora-shell .ls-shell .ls-muted-copy,.nexora-shell .ls-shell .ls-subtitle{color:var(--nx-muted)}
+.nexora-shell .ls-shell .ls-kicker,.nexora-shell .ls-shell .ls-header-stat strong,.nexora-shell .ls-shell .ls-mission-index,.nexora-shell .ls-shell .ls-gap-summary strong,.nexora-shell .ls-shell .ls-text-action{color:var(--nx-orange)}
+.nexora-shell .ls-shell .ls-tabs,.nexora-shell .ls-shell .ls-tab{border-color:var(--nx-line)}
+.nexora-shell .ls-shell .ls-tab{color:var(--nx-muted)}
+.nexora-shell .ls-shell .ls-tab.is-active,.nexora-shell .ls-shell .ls-tab:hover{background:var(--nx-surface-2);color:var(--nx-text);border-bottom-color:var(--nx-orange)}
+.nexora-shell .ls-shell .ls-button{background:var(--nx-surface-2);border-color:var(--nx-line);color:var(--nx-text)}
+.nexora-shell .ls-shell .ls-button:hover:not(:disabled){border-color:var(--nx-orange)}
+.nexora-shell .ls-shell .ls-status--developing{background:#fff3d2;border-color:#edc65d;color:#765000}
+.nexora-shell .ls-shell .ls-status--attention{background:#fff0e5;border-color:#f2b17e;color:#8a3e0a}
+.nexora-shell .ls-shell .ls-status--secure{background:#eef6ec;border-color:#a8c99e;color:#285c2d}
+.nexora-shell .ls-shell .ls-status--unassessed{background:#f2f0eb;border-color:#d4cec2;color:#625d53}
+.nexora-shell .start-form input,.nexora-shell .answer-form textarea,.nexora-shell .ls-explain-form textarea{background:var(--nx-surface);border-color:var(--nx-line);color:var(--nx-text)}
+.nexora-shell .start-form input:focus,.nexora-shell .answer-form textarea:focus,.nexora-shell .ls-explain-form textarea:focus{border-color:var(--nx-orange);box-shadow:0 0 0 3px color-mix(in srgb,var(--nx-orange) 18%,transparent)}
+.nexora-shell .demo-disclaimer,.nexora-shell .recommendation-note,.nexora-shell .ls-shell .ls-footnote{color:var(--nx-muted)}
+.nexora-shell button:focus-visible,.nexora-shell [role="button"]:focus-visible,.nexora-shell input:focus-visible,.nexora-shell textarea:focus-visible{outline:2px solid var(--nx-orange);outline-offset:3px}
+.nexora-shell .theme-toggle{background:var(--nx-surface-2);border-color:var(--nx-line);color:var(--nx-text)}
+@media(max-width:680px){
+  .nexora-shell .nexora-sidebar{background:var(--nx-surface);border-top:1px solid var(--nx-line);box-shadow:0 -8px 24px rgba(0,0,0,.08)}
+  .nexora-shell .nexora-topbar{background:var(--nx-bg)}
+  .nexora-shell .app-content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .nexora-shell .atlas-canvas{overflow-x:auto;overscroll-behavior-x:contain}
+  .nexora-shell .atlas-canvas svg{width:760px;max-width:none;height:auto}
+}

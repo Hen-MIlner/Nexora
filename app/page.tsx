@@ -95,7 +95,7 @@ export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [progressOverrides, setProgressOverrides] = useState<Record<string, ProgressOverride>>({});
   const [progressReady, setProgressReady] = useState(false);
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
