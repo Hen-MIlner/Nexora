@@ -1,10 +1,10 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
   GraduationCap, Library, Loader2, RotateCcw, Send, Sparkles, Target,
-  TrendingUp, X,
+  TrendingUp, X, Sun, Moon, ChevronDown,
 } from "lucide-react";
 import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 import LearningSuite from "@/components/learning-suite";
@@ -29,15 +29,15 @@ type EngineResult = {
   understandingMap: UnderstandingMap;
 };
 
-type Section = "Overview" | "Knowledge map" | "Learning studio" | "Start learning" | "Learning record" | "Study library";
+type Section = "Overview" | "My subjects" | "Subject workspace" | "Knowledge map" | "Concept page" | "Learning studio" | "Start learning" | "Progress" | "Library";
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
   { label: "Overview", icon: GraduationCap },
+  { label: "My subjects", icon: BookOpen },
   { label: "Knowledge map", icon: BrainCircuit },
   { label: "Learning studio", icon: Target },
-  { label: "Start learning", icon: Sparkles },
-  { label: "Learning record", icon: TrendingUp },
-  { label: "Study library", icon: Library },
+  { label: "Progress", icon: TrendingUp },
+  { label: "Library", icon: Library },
 ];
 
 const dimensionLabels: Record<LearningDimension, string> = {
@@ -92,6 +92,17 @@ function ActivityChart() {
 export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
+  const [selectedSubject, setSelectedSubject] = useState("Mathematics");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("nexora-theme");
+    if (saved === "light" || saved === "dark") setTheme(saved);
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("nexora-theme", theme);
+  }, [theme]);
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [session, setSession] = useState<LearningSessionState | null>(null);
@@ -146,7 +157,12 @@ export default function Home() {
 
   function openConcept(id: string) {
     setSelectedConceptId(id);
-    setSection("Learning studio");
+    setSection("Concept page");
+  }
+
+  function openSubject(name: string) {
+    setSelectedSubject(name);
+    setSection("Subject workspace");
   }
 
   function openStudyTopic(nextSubject: string, nextTopic: string) {
@@ -161,22 +177,34 @@ export default function Home() {
   }
 
   const active = Boolean(session && result);
+  const selectedConcept = demoNodes.find((node) => node.id === selectedConceptId) ?? demoNodes[0];
+  const subjectTopics: Record<string, string[]> = {
+    Mathematics: ["Linear equations", "Variables and expressions", "Inverse operations", "Distributive property"],
+    Science: ["Photosynthesis", "Cell structure", "Ecosystems"],
+    English: ["Persuasive techniques", "Analysing arguments", "Writing structure"],
+  };
 
   return (
-    <div className="nexora-shell">
-      <header className="site-header">
-        <button className="site-brand" onClick={() => setSection("Overview")} aria-label="NEXORA overview">
-          <span className="site-brand-mark"><BrainCircuit size={20} /></span>
-          <span>NEXORA</span>
+    <div className="nexora-shell" data-theme={theme}>
+      <aside className="nexora-sidebar">
+        <button className="nexora-brand" onClick={() => setSection("Overview")} aria-label="NEXORA overview">
+          <span className="brand-symbol"><BrainCircuit size={19} /></span><span>NEXORA</span><span className="brand-tag">LEARNING</span>
         </button>
-        <nav className="site-nav" aria-label="Main navigation">
-          {nav.map(({ label }) => (
-            <button key={label} className={section === label ? "active" : ""} onClick={() => setSection(label)}>{label}</button>
-          ))}
+        <div className="nav-caption">WORKSPACE</div>
+        <nav className="nexora-nav" aria-label="Main navigation">
+          {nav.map(({ label, icon: Icon }) => {
+            const selected = section === label || (label === "My subjects" && section === "Subject workspace") || (label === "Knowledge map" && section === "Concept page");
+            return <button key={label} className={selected ? "selected" : ""} onClick={() => setSection(label)}><Icon size={17}/><span>{label}</span>{selected && <i className="nav-active-dot"/>}</button>;
+          })}
         </nav>
-        <div className="demo-environment"><span /> HACKATHON DEMO</div>
-      </header>
-
+        <div className="sidebar-note"><div className="sidebar-note-icon"><Sparkles size={16}/></div><strong>Learn with understanding.</strong><p>NEXORA connects what you know with what to learn next.</p></div>
+        <div className="sidebar-profile"><div className="profile-avatar">A</div><div><strong>Alex Morgan</strong><span>Demo learner</span></div></div>
+      </aside>
+      <div className="nexora-main">
+        <header className="nexora-topbar">
+          <div className="crumb"><span>WORKSPACE</span><ChevronRight size={13}/><strong>{section === "Subject workspace" ? selectedSubject : section === "Concept page" ? selectedConcept.label : section}</strong></div>
+          <div className="topbar-actions"><span className="demo-environment"><i/> HACKATHON DEMO</span><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button></div>
+        </header>
       <main className="app-content">
         {section === "Overview" && (
           <div className="overview-page">
@@ -203,9 +231,9 @@ export default function Home() {
 
             <section className="subject-launcher">
               <div className="subject-launcher-heading"><span className="section-kicker">PICK UP WHERE YOU LEFT OFF</span><strong>YOUR SUBJECTS</strong></div>
-              <button className="subject-tile subject-maths" onClick={() => openConcept("distributive")}><span>01 / MATHEMATICS</span><strong>Linear equations</strong><small>Explore 8 connected concepts</small><ArrowRight size={20} /></button>
-              <button className="subject-tile subject-science" onClick={() => openStudyTopic("Science", "Photosynthesis")}><span>02 / SCIENCE</span><strong>Photosynthesis</strong><small>Open a learning session</small><ArrowRight size={20} /></button>
-              <button className="subject-tile subject-english" onClick={() => openStudyTopic("English", "Analysing persuasive techniques")}><span>03 / ENGLISH</span><strong>Persuasive techniques</strong><small>Open a learning session</small><ArrowRight size={20} /></button>
+              <button className="subject-tile subject-maths" onClick={() => openSubject("Mathematics")}><span>01 / MATHEMATICS</span><strong>Linear equations</strong><small>Open subject workspace</small><ArrowRight size={20} /></button>
+              <button className="subject-tile subject-science" onClick={() => openSubject("Science")}><span>02 / SCIENCE</span><strong>Photosynthesis</strong><small>Open subject workspace</small><ArrowRight size={20} /></button>
+              <button className="subject-tile subject-english" onClick={() => openSubject("English")}><span>03 / ENGLISH</span><strong>Persuasive techniques</strong><small>Open subject workspace</small><ArrowRight size={20} /></button>
             </section>
 
             <div className="overview-section-heading">
@@ -231,6 +259,35 @@ export default function Home() {
               </div>
             </section>
             <div className="demo-disclaimer">Demo environment · Student name, activity and performance figures are fictional sample data. Live learning assessments use the NEXORA learning engine.</div>
+          </div>
+        )}
+
+        {section === "My subjects" && (
+          <div className="subjects-page">
+            <div className="page-intro"><span className="section-kicker">YOUR LEARNING AREAS</span><h1>My subjects.</h1><p>Choose a subject to see its topics, connected concepts and next learning steps.</p></div>
+            <div className="subject-workspace-grid">{Object.entries(subjectTopics).map(([name, topics], index) => <button className="subject-workspace-card" key={name} onClick={() => openSubject(name)}><span className="subject-card-index">0{index + 1} / SUBJECT</span><strong>{name}</strong><span>{topics.length} example topics</span><i>Open workspace <ArrowRight size={15}/></i></button>)}</div>
+            <div className="demo-disclaimer">Subject and topic entries are illustrative demo content.</div>
+          </div>
+        )}
+
+        {section === "Subject workspace" && (
+          <div className="subject-workspace-page">
+            <div className="page-intro"><span className="section-kicker">SUBJECT WORKSPACE</span><h1>{selectedSubject}.</h1><p>Your topics and learning pathways, in one place.</p></div>
+            <div className="subject-workspace-heading"><div><span className="section-kicker">TOPICS</span><h2>Choose what to work on.</h2></div><button className="quiet-button" onClick={() => setSection("My subjects")}>All subjects <ArrowRight size={15}/></button></div>
+            <div className="topic-list">{(subjectTopics[selectedSubject] ?? []).map((item, index) => <div className="topic-row" key={item}><span>{String(index + 1).padStart(2,"0")}</span><strong>{item}</strong><button onClick={() => { setSubject(selectedSubject); setTopic(item); resetSession(); setSection("Start learning"); }}>Start learning <ArrowRight size={15}/></button></div>)}</div>
+            {selectedSubject === "Mathematics" && <div className="subject-map-link"><div><strong>Linear equations knowledge map</strong><span>Explore the 8 connected sample concepts.</span></div><button onClick={() => setSection("Knowledge map")}>Open map <ArrowRight size={15}/></button></div>}
+            <div className="demo-disclaimer">Topics and pathways are illustrative demo content, not a connected school curriculum.</div>
+          </div>
+        )}
+
+        {section === "Concept page" && (
+          <div className="concept-page">
+            <div className="page-intro"><span className="section-kicker">MATHEMATICS / LINEAR EQUATIONS</span><h1>{selectedConcept.label}.</h1><p>{selectedConcept.description}</p></div>
+            <div className="concept-detail-grid">
+              <section className="concept-detail-main"><span className="section-kicker">YOUR UNDERSTANDING</span><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "NOT ASSESSED" : "% MASTERY · SAMPLE"}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
+              <aside className="concept-detail-side"><span className="section-kicker">EVIDENCE</span><strong>{selectedConcept.evidenceCount}</strong><span>Sample evidence items</span><div className={"record-status " + selectedConcept.status.replaceAll("_","-")}>{selectedConcept.status.replaceAll("_"," ")}</div></aside>
+            </div>
+            <div className="concept-related"><div><span className="section-kicker">CONNECTED CONCEPTS</span><h2>Explore the wider picture.</h2></div><div className="related-concept-list">{demoEdges.filter(edge => edge.source === selectedConcept.id || edge.target === selectedConcept.id).map(edge => { const relatedId = edge.source === selectedConcept.id ? edge.target : edge.source; const related = demoNodes.find(node => node.id === relatedId); return related ? <button key={related.id} onClick={() => openConcept(related.id)}>{related.label}<ArrowRight size={15}/></button> : null; })}</div></div>
           </div>
         )}
 
@@ -363,7 +420,7 @@ export default function Home() {
           />
         )}
 
-        {section === "Learning record" && (
+        {section === "Progress" && (
           <div className="record-page">
             <div className="page-intro"><span className="section-kicker">EVIDENCE OVER TIME <span className="demo-stamp">DEMO DATASET</span></span><h1>Progress with proof.</h1><p>A sample learning record showing how NEXORA can make progress visible beyond a single score.</p></div>
             <div className="record-summary">
@@ -379,23 +436,24 @@ export default function Home() {
                 ["Distributive property","Mathematics","36%","Needs attention","Today","distributive"],
                 ["Persuasive techniques","English","64%","Developing","2 days ago",""],
                 ["Inverse operations","Mathematics","67%","Developing","3 days ago","inverse"],
-              ].map(row => <button className="record-table-row record-row-button" key={row[0]} onClick={() => row[5] ? openConcept(row[5]) : openStudyTopic(row[1], row[0])} aria-label={`Open ${row[0]}`}><strong>{row[0]}</strong><span>{row[1]}</span><b>{row[2]}</b><span className={"record-status " + row[3].toLowerCase().replaceAll(" ", "-")}>{row[3]}</span><span>{row[4]}</span><ArrowRight size={16} /></button>)}
+              ].map(row => <button className="record-table-row record-row-button" key={row[0]} onClick={() => row[5] ? openConcept(row[5]) : openSubject(row[1])} aria-label={`Open ${row[0]}`}><strong>{row[0]}</strong><span>{row[1]}</span><b>{row[2]}</b><span className={"record-status " + row[3].toLowerCase().replaceAll(" ", "-")}>{row[3]}</span><span>{row[4]}</span><ArrowRight size={16} /></button>)}
             </div>
             <div className="demo-disclaimer">All names, scores and dates on this page are fictional sample data created for the hackathon demo.</div>
           </div>
         )}
 
-        {section === "Study library" && (
+        {section === "Library" && (
           <div className="library-page">
             <div className="page-intro"><span className="section-kicker">LEARNING RESOURCES</span><h1>Build from good material.</h1><p>A sample library layout for the demo. These are example learning resources, not uploaded student files.</p></div>
             <div className="library-feature"><div className="library-feature-mark"><BookOpen size={26} /></div><div><span className="section-kicker">FEATURED COLLECTION</span><h2>Algebra foundations</h2><p>Core ideas that support equations, expressions and mathematical modelling.</p></div><span className="library-count">04 RESOURCES</span></div>
             <div className="library-list">
-              {[["01","Variables and expressions","Mathematics · 8 min read","Concept guide","Mathematics","Variables"],["02","The balance model","Mathematics · Interactive explainer","Visual model","Mathematics","Equality"],["03","Inverse operations","Mathematics · 6 min read","Practice notes","Mathematics","Inverse operations"],["04","Expanding brackets","Mathematics · Worked examples","Worked examples","Mathematics","Distributive property"]].map(item => <button className="library-row" key={item[0]} onClick={() => openStudyTopic(item[4], item[5])}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[2]}</small></div><em>{item[3]}</em><ArrowRight size={16} /></button>)}
+              {[["01","Variables and expressions","Mathematics · 8 min read","Concept guide","Mathematics","Variables"],["02","The balance model","Mathematics · Interactive explainer","Visual model","Mathematics","Equality"],["03","Inverse operations","Mathematics · 6 min read","Practice notes","Mathematics","Inverse operations"],["04","Expanding brackets","Mathematics · Worked examples","Worked examples","Mathematics","Distributive property"]].map(item => <button className="library-row" key={item[0]} onClick={() => { setSubject(item[4]); setTopic(item[5]); resetSession(); setSection("Start learning"); }}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[2]}</small></div><em>{item[3]}</em><ArrowRight size={16} /></button>)}
             </div>
             <div className="demo-disclaimer">These are sample resource entries for the hackathon presentation. Resource uploads and student-owned libraries are not connected yet.</div>
           </div>
         )}
       </main>
+      </div>
     </div>
   );
 }
