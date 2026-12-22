@@ -647,3 +647,7 @@ html,body{background:#090e1b!important;color:#f5f7ff!important}
 .nexora-shell .focus-button{width:100%;justify-content:center}
 }
 @media(max-width:390px){.nexora-shell .nexora-nav button{font-size:7px}.nexora-shell .app-content{padding-left:11px;padding-right:11px}}
+
+.nexora-shell .recommendation-exercise{display:grid;gap:5px;margin:14px 0;padding:12px;background:var(--nx-surface-2);border-left:2px solid var(--nx-accent);color:var(--nx-text)}
+.nexora-shell .recommendation-exercise strong{font-size:9px;letter-spacing:1px;color:var(--nx-accent)}
+.nexora-shell .recommendation-exercise span{font-size:12px;line-height:1.5;color:var(--nx-muted)}

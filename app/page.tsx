@@ -203,6 +203,10 @@ export default function Home() {
     return { ...node, mastery: saved.mastery, evidenceCount: saved.evidenceCount, nextStep: saved.nextStep, status };
   }), [progressOverrides]);
   const selectedConcept = liveNodes.find((node) => node.id === selectedConceptId) ?? liveNodes[0];
+  const assessedNodes = liveNodes.filter((node) => node.mastery !== null);
+  const overallMastery = assessedNodes.length ? Math.round(assessedNodes.reduce((sum, node) => sum + (node.mastery ?? 0), 0) / assessedNodes.length) : 0;
+  const secureCount = liveNodes.filter((node) => node.status === "secure").length;
+  const attentionCount = liveNodes.filter((node) => node.status === "needs_attention").length;
   useEffect(() => {
     let cancelled = false;
     async function refreshRecommendation() {
@@ -254,15 +258,15 @@ export default function Home() {
                 <p>See what is clicking, what needs work, and exactly where to go next. Your knowledge map connects every concept.</p>
               </div>
               <div className="hero-score">
-                <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>72<span>%</span></strong></div>
-                <div><span>OVERALL MASTERY</span><strong>+8 pts this week</strong><small>Across the sample learner's mapped concepts</small></div>
+                <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>{overallMastery}<span>%</span></strong></div>
+                <div><span>OVERALL MASTERY</span><strong>+8 pts this week</strong><small>Across concepts with recorded evidence</small></div>
               </div>
             </section>
 
             <section className="metric-ribbon" aria-label="Sample learner metrics">
-              <div><strong>18</strong><span>Concepts mapped</span></div>
-              <div><strong>06</strong><span>Secure concepts</span></div>
-              <div><strong>03</strong><span>Need attention</span></div>
+              <div><strong>{liveNodes.length.toString().padStart(2, "0")}</strong><span>Concepts mapped</span></div>
+              <div><strong>{secureCount.toString().padStart(2, "0")}</strong><span>Secure concepts</span></div>
+              <div><strong>{attentionCount.toString().padStart(2, "0")}</strong><span>Need attention</span></div>
               <div><strong>4.2<span>h</span></strong><span>Study time this week</span></div>
               <div className="ribbon-note"><span className="ribbon-pulse" /> Illustrative data for the hackathon demo</div>
             </section>
@@ -291,6 +295,7 @@ export default function Home() {
                 <div className="focus-index">FOCUS AREA 01</div>
                 <h3>{recommendation?.recommendation ?? "Finding your next learning move."}</h3>
                 <p>{recommendation?.explanation ?? "NEXORA is checking the latest evidence in your knowledge map."}</p>
+                {recommendation?.exercise && <div className="recommendation-exercise"><strong>TRY NEXT</strong><span>{recommendation.exercise}</span></div>}
                 <div className="focus-meter"><span style={{ width: `${recommendation?.mastery ?? 0}%` }} /></div>
                 <div className="focus-meter-label"><span>{recommendation?.concept ?? "Recommended focus"}</span><strong>{recommendation?.mastery == null ? "NEW" : `${recommendation.mastery}%`}</strong></div>
                 <button className="focus-button" disabled={!recommendation} onClick={() => recommendation && openStudyTopic("Mathematics", recommendation.concept)}>Work on this concept <ArrowRight size={16} /></button>
