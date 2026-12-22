@@ -89,6 +89,7 @@ function ActivityChart() {
 
 export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
+  const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [session, setSession] = useState<LearningSessionState | null>(null);
@@ -141,11 +142,20 @@ export default function Home() {
     setError("");
   }
 
-  function practiseDemoGap() {
-    setSubject("Mathematics");
-    setTopic("Distributive property");
-    setSection("Start learning");
+  function openConcept(id: string) {
+    setSelectedConceptId(id);
+    setSection("Knowledge map");
+  }
+
+  function openStudyTopic(nextSubject: string, nextTopic: string) {
+    setSubject(nextSubject);
+    setTopic(nextTopic);
     resetSession();
+    setSection("Start learning");
+  }
+
+  function practiseDemoGap() {
+    openStudyTopic("Mathematics", "Distributive property");
   }
 
   const active = Boolean(session && result);
@@ -170,9 +180,10 @@ export default function Home() {
           <div className="overview-page">
             <section className="overview-hero">
               <div>
-                <div className="section-kicker">THE LEARNING INTELLIGENCE PLATFORM <span className="demo-stamp">DEMO DATASET</span></div>
-                <h1>See what you know.<br /><em>Find what connects.</em></h1>
-                <p>NEXORA maps understanding across concepts, spots gaps and turns evidence into a smarter next step.</p>
+                <div className="section-kicker">YOUR LEARNING COMMAND CENTRE <span className="demo-stamp">HACKATHON DEMO</span></div>
+                <h1 className="greeting-title">Hi Alex<span className="greeting-period">.</span></h1>
+                <h2 className="greeting-subtitle">Your learning, in full view.</h2>
+                <p>See what is clicking, what needs work, and exactly where to go next. Your knowledge map connects every concept.</p>
               </div>
               <div className="hero-score">
                 <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>72<span>%</span></strong></div>
@@ -188,11 +199,18 @@ export default function Home() {
               <div className="ribbon-note"><span className="ribbon-pulse" /> Illustrative data for the hackathon demo</div>
             </section>
 
+            <section className="subject-launcher">
+              <div className="subject-launcher-heading"><span className="section-kicker">PICK UP WHERE YOU LEFT OFF</span><strong>YOUR SUBJECTS</strong></div>
+              <button className="subject-tile subject-maths" onClick={() => openConcept("distributive")}><span>01 / MATHEMATICS</span><strong>Linear equations</strong><small>Explore 8 connected concepts</small><ArrowRight size={20} /></button>
+              <button className="subject-tile subject-science" onClick={() => openStudyTopic("Science", "Photosynthesis")}><span>02 / SCIENCE</span><strong>Photosynthesis</strong><small>Open a learning session</small><ArrowRight size={20} /></button>
+              <button className="subject-tile subject-english" onClick={() => openStudyTopic("English", "Analysing persuasive techniques")}><span>03 / ENGLISH</span><strong>Persuasive techniques</strong><small>Open a learning session</small><ArrowRight size={20} /></button>
+            </section>
+
             <div className="overview-section-heading">
               <div><span className="section-kicker">01 / UNDERSTANDING GRAPH</span><h2>Your knowledge, connected.</h2></div>
               <button className="text-action" onClick={() => setSection("Knowledge map")}>Explore full map <ArrowRight size={16} /></button>
             </div>
-            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo />
+            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} />
 
             <section className="overview-lower">
               <div className="activity-panel">
@@ -221,7 +239,7 @@ export default function Home() {
               <h1>Knowledge is connected.</h1>
               <p>Choose a concept to inspect its mastery, evidence and next learning move. Related concepts stay highlighted as you explore.</p>
             </div>
-            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo />
+            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo initialSelectedId={selectedConceptId} />
             <div className="demo-disclaimer">Sample learner data for the hackathon demonstration. Relationships represent the example mathematics learning pathway.</div>
           </div>
         )}
@@ -344,12 +362,12 @@ export default function Home() {
             <div className="record-table">
               <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT</span><span>MASTERY</span><span>STATUS</span><span>LAST REVIEWED</span></div>
               {[
-                ["Variables","Mathematics","91%","Secure","Today"],
-                ["Photosynthesis","Science","78%","Secure","Yesterday"],
-                ["Distributive property","Mathematics","36%","Needs attention","Today"],
-                ["Persuasive techniques","English","64%","Developing","2 days ago"],
-                ["Inverse operations","Mathematics","67%","Developing","3 days ago"],
-              ].map(row => <div className="record-table-row" key={row[0]}><strong>{row[0]}</strong><span>{row[1]}</span><b>{row[2]}</b><span className={"record-status " + row[3].toLowerCase().replaceAll(" ", "-")}>{row[3]}</span><span>{row[4]}</span></div>)}
+                ["Variables","Mathematics","91%","Secure","Today","variables"],
+                ["Photosynthesis","Science","78%","Secure","Yesterday",""],
+                ["Distributive property","Mathematics","36%","Needs attention","Today","distributive"],
+                ["Persuasive techniques","English","64%","Developing","2 days ago",""],
+                ["Inverse operations","Mathematics","67%","Developing","3 days ago","inverse"],
+              ].map(row => <button className="record-table-row record-row-button" key={row[0]} onClick={() => row[5] ? openConcept(row[5]) : openStudyTopic(row[1], row[0])} aria-label={`Open ${row[0]}`}><strong>{row[0]}</strong><span>{row[1]}</span><b>{row[2]}</b><span className={"record-status " + row[3].toLowerCase().replaceAll(" ", "-")}>{row[3]}</span><span>{row[4]}</span><ArrowRight size={16} /></button>)}
             </div>
             <div className="demo-disclaimer">All names, scores and dates on this page are fictional sample data created for the hackathon demo.</div>
           </div>
@@ -360,7 +378,7 @@ export default function Home() {
             <div className="page-intro"><span className="section-kicker">LEARNING RESOURCES</span><h1>Build from good material.</h1><p>A sample library layout for the demo. These are example learning resources, not uploaded student files.</p></div>
             <div className="library-feature"><div className="library-feature-mark"><BookOpen size={26} /></div><div><span className="section-kicker">FEATURED COLLECTION</span><h2>Algebra foundations</h2><p>Core ideas that support equations, expressions and mathematical modelling.</p></div><span className="library-count">04 RESOURCES</span></div>
             <div className="library-list">
-              {[["01","Variables and expressions","Mathematics · 8 min read","Concept guide"],["02","The balance model","Mathematics · Interactive explainer","Visual model"],["03","Inverse operations","Mathematics · 6 min read","Practice notes"],["04","Expanding brackets","Mathematics · Worked examples","Worked examples"]].map(item => <div className="library-row" key={item[0]}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[2]}</small></div><em>{item[3]}</em><ArrowRight size={16} /></div>)}
+              {[["01","Variables and expressions","Mathematics · 8 min read","Concept guide","Mathematics","Variables"],["02","The balance model","Mathematics · Interactive explainer","Visual model","Mathematics","Equality"],["03","Inverse operations","Mathematics · 6 min read","Practice notes","Mathematics","Inverse operations"],["04","Expanding brackets","Mathematics · Worked examples","Worked examples","Mathematics","Distributive property"]].map(item => <button className="library-row" key={item[0]} onClick={() => openStudyTopic(item[4], item[5])}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[2]}</small></div><em>{item[3]}</em><ArrowRight size={16} /></button>)}
             </div>
             <div className="demo-disclaimer">These are sample resource entries for the hackathon presentation. Resource uploads and student-owned libraries are not connected yet.</div>
           </div>

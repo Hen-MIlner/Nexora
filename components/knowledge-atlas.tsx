@@ -24,6 +24,7 @@ type KnowledgeAtlasProps = {
   title?: string;
   subtitle?: string;
   demo?: boolean;
+  initialSelectedId?: string;
 };
 
 const statusLabels: Record<AtlasStatus, string> = {
@@ -39,8 +40,9 @@ export default function KnowledgeAtlas({
   title = "Knowledge map",
   subtitle = "Explore how ideas connect and where understanding is strongest.",
   demo = false,
+  initialSelectedId = "distributive",
 }: KnowledgeAtlasProps) {
-  const [selectedId, setSelectedId] = useState("distributive");
+  const [selectedId, setSelectedId] = useState(initialSelectedId);
   const selected = useMemo(
     () => nodes.find((node) => node.id === selectedId) ?? nodes[0],
     [nodes, selectedId],
