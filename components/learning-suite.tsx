@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  Activity, ArrowRight, BookOpen, CheckCircle2, ChevronRight,
-  GitBranch, Lightbulb, Loader2, MessageSquare, Network, Play, Send, Target,
+  Activity, ArrowRight, BookOpen, CheckCircle2, ChevronRight, Clock3,
+  GitBranch, Lightbulb, Loader2, MessageSquare, Network, Play, Send, Sparkles, Target,
 } from "lucide-react";
 import type { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 
