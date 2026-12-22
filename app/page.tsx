@@ -27,7 +27,7 @@ type EngineResult = {
   understandingMap: UnderstandingMap;
 };
 
-type Section = "Understanding Engine" | "My learning" | "Library";
+type Section = "Overview" | "Start learning" | "Learning record" | "Study library";
 
 const dimensionLabels: Record<LearningDimension, string> = {
   conceptualUnderstanding: "Conceptual understanding",
@@ -37,9 +37,10 @@ const dimensionLabels: Record<LearningDimension, string> = {
 };
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
-  { label: "Understanding Engine", icon: BrainCircuit },
-  { label: "My learning", icon: TrendingUp },
-  { label: "Library", icon: Library },
+  { label: "Overview", icon: GraduationCap },
+  { label: "Start learning", icon: BrainCircuit },
+  { label: "Learning record", icon: TrendingUp },
+  { label: "Study library", icon: Library },
 ];
 
 const topicExamples = [
@@ -49,7 +50,7 @@ const topicExamples = [
 ];
 
 export default function Home() {
-  const [section, setSection] = useState<Section>("Understanding Engine");
+  const [section, setSection] = useState<Section>("Overview");
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [session, setSession] = useState<LearningSessionState | null>(null);
@@ -69,7 +70,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "The Understanding Engine could not respond. Try again.");
+        throw new Error(data.error || "Nexora could not respond. Try again.");
       }
       const next = data as EngineResult;
       setResult(next);
@@ -109,7 +110,7 @@ export default function Home() {
   return (
     <div className="nexora-shell">
       <aside className="nexora-sidebar">
-        <button className="nexora-brand" onClick={() => { resetSession(); setSection("Understanding Engine"); }}>
+        <button className="nexora-brand" onClick={() => { resetSession(); setSection("Overview"); }}>
           <span className="brand-symbol"><Sparkles size={19} /></span>
           <span>Nexora</span><span className="brand-tag">LEARN</span>
         </button>
@@ -118,7 +119,7 @@ export default function Home() {
           {nav.map(({ label, icon: Icon }) => (
             <button key={label} onClick={() => setSection(label)} className={section === label ? "selected" : ""}>
               <Icon size={18} /><span>{label}</span>
-              {label === "Understanding Engine" && <span className="nav-active-dot" />}
+              {label === "Start learning" && <span className="nav-active-dot" />}
             </button>
           ))}
         </nav>
@@ -129,23 +130,74 @@ export default function Home() {
         </div>
         <div className="sidebar-profile">
           <div className="profile-avatar">N</div>
-          <div><strong>My learning space</strong><span>Personal workspace</span></div>
+          <div><strong>Student workspace</strong><span>Learning dashboard</span></div>
         </div>
       </aside>
 
       <main className="nexora-main">
         <header className="nexora-topbar">
           <div className="crumb">Workspace <ChevronRight size={14} /> <strong>{section}</strong></div>
-          <div className="top-status"><span /> Built around your understanding</div>
+          <div className="top-status"><span /> Your learning workspace</div>
         </header>
 
-        {section === "Understanding Engine" && (
+        {section === "Overview" && (
+          <div className="dashboard-page">
+            <section className="dashboard-heading">
+              <div className="eyebrow">OVERVIEW</div>
+              <h1>Your learning workspace</h1>
+              <p>Pick up a topic, work through a question, and see what your answers demonstrate.</p>
+            </section>
+            <section className="dashboard-grid">
+              <div className="dashboard-start-card">
+                <div className="dashboard-card-kicker">YOUR NEXT STEP</div>
+                <h2>{active ? "Continue your learning session" : "What are you working on?"}</h2>
+                <p>{active ? `You are working on ${session?.topic} in ${session?.subject}. Continue where you left off.` : "Start with any subject or topic. Nexora will ask a question to understand your starting point."}</p>
+                <button className="start-button" onClick={() => setSection("Start learning")}>
+                  {active ? "Continue session" : "Start a learning session"} <ArrowRight size={16} />
+                </button>
+              </div>
+              <div className="dashboard-status-card">
+                <div className="dashboard-card-kicker">CURRENT SESSION</div>
+                {active ? (
+                  <>
+                    <span className="status-indicator active" />
+                    <h3>{session?.topic}</h3>
+                    <p>{session?.subject} · {session?.attempts} question{session?.attempts === 1 ? "" : "s"} answered</p>
+                    <div className="dashboard-status-detail"><span>Current understanding score</span><strong>{result?.mastery ?? 0}/100</strong></div>
+                  </>
+                ) : (
+                  <>
+                    <span className="status-indicator" />
+                    <h3>No active session</h3>
+                    <p>Your current topic and progress will appear here while you work.</p>
+                  </>
+                )}
+                <small>Session progress is temporary and is not saved between visits yet.</small>
+              </div>
+            </section>
+            <section className="dashboard-assessment">
+              <div>
+                <div className="eyebrow">HOW PROGRESS IS ASSESSED</div>
+                <h2>Evidence, not guesswork.</h2>
+                <p>Nexora looks at four parts of your answer. A score is only one signal; the written evidence and next steps matter too.</p>
+              </div>
+              <div className="assessment-list">
+                <div><span>01</span><strong>Conceptual understanding</strong><small>30%</small></div>
+                <div><span>02</span><strong>Reasoning</strong><small>30%</small></div>
+                <div><span>03</span><strong>Accuracy</strong><small>25%</small></div>
+                <div><span>04</span><strong>Application</strong><small>15%</small></div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {section === "Start learning" && (
           <div className="engine-page">
             <section className="engine-intro">
               <div>
-                <div className="eyebrow"><span /> THE NEXORA UNDERSTANDING ENGINE</div>
-                <h1>Learn it. <em>Understand it.</em><br />Remember it.</h1>
-                <p className="intro-copy">Not another chatbot that hands you an answer. Nexora finds what you know, spots what you’re missing, and guides you through the next step.</p>
+                <div className="eyebrow"><span /> START A LEARNING SESSION</div>
+                <h1>Understand the topic.<br /><em>Build the skill.</em></h1>
+                <p className="intro-copy">Work through a topic, explain your thinking, and get feedback based on what your answers actually show.</p>
               </div>
               <div className="intro-art" aria-hidden="true">
                 <div className="art-ring ring-a" /><div className="art-ring ring-b" />
@@ -158,7 +210,7 @@ export default function Home() {
 
             <section className="engine-workspace">
               <div className="workspace-heading">
-                <div><div className="eyebrow">YOUR NEXT LEARNING SESSION</div><h2>{active ? "Your session is underway" : "What do you want to understand?"}</h2></div>
+                <div><div className="eyebrow">LEARNING SESSION</div><h2>{active ? "Your session is underway" : "Choose a subject and topic"}</h2></div>
                 {active && <button className="quiet-button" onClick={resetSession}><RotateCcw size={15} /> New session</button>}
               </div>
 
@@ -173,8 +225,8 @@ export default function Home() {
                     <p className="form-hint">Your first question is designed to find your starting point. You do not need to prepare.</p>
                   </form>
                   <div className="examples-panel">
-                    <div className="examples-title"><Sparkles size={16} /> NEED AN IDEA?</div>
-                    <p>Choose a topic to get started.</p>
+                    <div className="examples-title"><Sparkles size={16} /> TRY A TOPIC</div>
+                    <p>Pick one of these examples, or enter your own.</p>
                     {topicExamples.map(item => (
                       <button key={item.topic} onClick={() => { setSubject(item.subject); setTopic(item.topic); }}>
                         <span><strong>{item.topic}</strong><small>{item.subject}</small></span><ChevronRight size={16} />
@@ -262,19 +314,28 @@ export default function Home() {
           </div>
         )}
 
-        {section === "My learning" && (
+        {section === "Learning record" && (
           <div className="secondary-page">
-            <div className="eyebrow">YOUR LEARNING RECORD</div><h1>Understanding takes evidence.</h1>
-            <p>Your topic map will grow as you complete sessions in the Understanding Engine. We do not invent progress or fill this page with placeholder statistics.</p>
-            <div className="empty-learning"><div><TrendingUp size={23} /></div><strong>No learning evidence yet</strong><span>Complete your first session to begin building your understanding record.</span><button className="start-button" onClick={() => setSection("Understanding Engine")}>Start a session <ArrowRight size={16} /></button></div>
+            <div className="eyebrow">LEARNING RECORD</div><h1>Your progress should be backed by evidence.</h1>
+            <p>This page shows learning evidence from your sessions. Progress is only shown when Nexora has something real to assess.</p>
+            {active ? (
+              <div className="record-card">
+                <div className="record-card-top"><div><span className="record-subject">{session?.subject}</span><h2>{session?.topic}</h2></div><span className="record-live">CURRENT SESSION</span></div>
+                <div className="record-stats"><div><strong>{result?.mastery ?? 0}/100</strong><span>Current understanding</span></div><div><strong>{result?.evidenceCount ?? 0}</strong><span>Evidence items</span></div><div><strong>{session?.attempts ?? 0}</strong><span>Questions answered</span></div></div>
+                <p>This is a live session summary, not a saved history. Session records will need persistent storage before they can appear here after you leave.</p>
+                <button className="start-button" onClick={() => setSection("Start learning")}>Continue session <ArrowRight size={16} /></button>
+              </div>
+            ) : (
+              <div className="empty-learning"><div><TrendingUp size={23} /></div><strong>No learning record yet</strong><span>Start a session to collect evidence about what you understand. Saved session history is not available yet.</span><button className="start-button" onClick={() => setSection("Start learning")}>Start learning <ArrowRight size={16} /></button></div>
+            )}
           </div>
         )}
 
-        {section === "Library" && (
+        {section === "Study library" && (
           <div className="secondary-page">
-            <div className="eyebrow">YOUR STUDY MATERIALS</div><h1>A home for the things you learn from.</h1>
-            <p>The library will let you organise class notes and resources so future learning sessions can use the material you actually study from.</p>
-            <div className="empty-learning"><div><BookOpen size={23} /></div><strong>Your library is not connected yet</strong><span>File uploads and source-grounded tutoring are planned next. Nothing has been uploaded or stored yet.</span><button className="start-button" onClick={() => setSection("Understanding Engine")}>Back to learning <ArrowRight size={16} /></button></div>
+            <div className="eyebrow">STUDY LIBRARY</div><h1>Keep your study resources in one place.</h1>
+            <p>The study library is not connected yet. It is planned for class notes, resources and source-based learning.</p>
+            <div className="empty-learning"><div><BookOpen size={23} /></div><strong>Study library coming later</strong><span>File uploads are not available yet. No files have been uploaded or stored.</span><button className="start-button" onClick={() => setSection("Overview")}>Go to overview <ArrowRight size={16} /></button></div>
           </div>
         )}
       </main>
