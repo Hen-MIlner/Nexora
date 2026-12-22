@@ -11,3 +11,19 @@
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:1000px){.nexora-sidebar{width:215px}.nexora-main{margin-left:215px}.nexora-topbar{padding:0 25px}.engine-page{padding:30px 25px}.intro-art{margin-right:10px}.session-layout{grid-template-columns:minmax(0,1fr) 220px}.method-strip{gap:10px}}
 @media(max-width:700px){.nexora-sidebar{position:static;width:auto;padding:12px 14px 8px;border-right:0;border-bottom:1px solid var(--line)}.nexora-brand{font-size:19px;padding:0 3px}.brand-symbol{width:30px;height:30px}.nav-caption,.sidebar-note,.sidebar-profile{display:none}.nexora-nav{display:flex;overflow:auto;gap:4px;margin-top:11px}.nexora-nav button{flex:0 0 auto;padding:9px;font-size:10px;gap:7px}.nexora-nav button svg{width:15px}.nav-active-dot{display:none}.nexora-main{margin:0}.nexora-topbar{height:48px;padding:0 15px}.top-status{font-size:8px}.engine-page{padding:24px 15px}.engine-intro{min-height:0;margin-bottom:20px}.engine-intro h1{font-size:30px}.intro-copy{font-size:11px}.intro-art{display:none}.engine-workspace{padding:17px 14px}.workspace-heading h2{font-size:15px}.start-layout{grid-template-columns:1fr;gap:16px}.session-layout{grid-template-columns:1fr}.understanding-panel{order:-1}.mastery-number{margin:12px 0 6px}.method-strip{grid-template-columns:1fr 1fr;gap:16px;padding:20px 3px}.method-title{grid-column:1/-1}.method-step{min-height:48px}.question-block h3{font-size:17px}.secondary-page{padding:55px 20px}.secondary-page h1{font-size:27px}}
+
+/* Evidence-based rubric and first concept-map view. */
+.rubric-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 12px;padding:12px;background:#fff;border:1px solid #ece8f5;border-radius:8px}
+.rubric-label{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#62647b}
+.rubric-label strong{font-weight:700}.rubric-label span{font-weight:700;color:#5942b5}
+.rubric-bar{height:5px;margin-top:6px;background:#eceaf2;border-radius:8px;overflow:hidden}
+.rubric-bar span{display:block;height:100%;background:#8a76e7;border-radius:8px}
+.rubric-item small{display:block;margin-top:5px;color:#777b91;font-size:9px;line-height:1.5}
+.evidence-list{margin-top:10px;font-size:10px;color:#555970}.evidence-list strong{color:#4e5068}.evidence-list ul{margin:5px 0 0;padding-left:17px;line-height:1.6}.evidence-list.gaps{color:#8a5960}
+.map-branches{display:grid;gap:8px;margin:14px 0 4px;padding-left:8px;border-left:1px solid #dcd5ef}
+.map-branch-node{display:flex;align-items:flex-start;gap:8px;padding:8px 9px;background:#fff;border:1px solid #e9e5f2;border-radius:8px}
+.map-branch-node>div{display:grid;gap:3px;min-width:0}.map-branch-node strong{font-size:10px;color:#45485f}.map-branch-node small{font-size:9px;color:#888b9e;text-transform:capitalize}
+.map-branch-dot{width:8px;height:8px;flex:0 0 8px;margin-top:3px;border-radius:50%;background:#9a9cac}
+.map-branch-node.status-secure .map-branch-dot{background:#4e9a79}.map-branch-node.status-developing .map-branch-dot{background:#c59a48}.map-branch-node.status-needs_attention .map-branch-dot{background:#c36b70}
+.map-empty{font-size:9px;line-height:1.6;color:#85899d;margin:0}
+@media(max-width:700px){.rubric-grid{grid-template-columns:1fr}}
