@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export type AtlasStatus = "secure" | "developing" | "needs_attention" | "not_assessed";
 
@@ -26,6 +26,7 @@ type KnowledgeAtlasProps = {
   demo?: boolean;
   initialSelectedId?: string;
   onOpenConcept?: (id: string) => void;
+  onSelectConcept?: (id: string) => void;
 };
 
 const statusLabels: Record<AtlasStatus, string> = {
@@ -43,8 +44,10 @@ export default function KnowledgeAtlas({
   demo = false,
   initialSelectedId = "distributive",
   onOpenConcept,
+  onSelectConcept,
 }: KnowledgeAtlasProps) {
   const [selectedId, setSelectedId] = useState(initialSelectedId);
+  useEffect(() => { setSelectedId(initialSelectedId); }, [initialSelectedId]);
   const selected = useMemo(
     () => nodes.find((node) => node.id === selectedId) ?? nodes[0],
     [nodes, selectedId],
@@ -109,11 +112,12 @@ export default function KnowledgeAtlas({
                     tabIndex={0}
                     aria-label={`${node.label}, ${statusLabels[node.status]}, ${node.mastery === null ? "not scored" : node.mastery + " percent mastery"}`}
                     aria-pressed={isSelected}
-                    onClick={() => setSelectedId(node.id)}
+                    onClick={() => { setSelectedId(node.id); onSelectConcept?.(node.id); }}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
                         setSelectedId(node.id);
+                        onSelectConcept?.(node.id);
                       }
                     }}
                   >

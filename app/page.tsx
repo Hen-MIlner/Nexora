@@ -95,7 +95,7 @@ export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [progressOverrides, setProgressOverrides] = useState<Record<string, ProgressOverride>>({});
   const [progressReady, setProgressReady] = useState(false);
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
@@ -259,7 +259,7 @@ export default function Home() {
               </div>
               <div className="hero-score">
                 <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>{overallMastery}<span>%</span></strong></div>
-                <div><span>OVERALL MASTERY</span><strong>+8 pts this week</strong><small>Across concepts with recorded evidence</small></div>
+                <div><span>OVERALL MASTERY</span><strong>Evidence-led learning</strong><small>Sample baseline plus your recorded practice</small></div>
               </div>
             </section>
 
@@ -267,7 +267,7 @@ export default function Home() {
               <div><strong>{liveNodes.length.toString().padStart(2, "0")}</strong><span>Concepts mapped</span></div>
               <div><strong>{secureCount.toString().padStart(2, "0")}</strong><span>Secure concepts</span></div>
               <div><strong>{attentionCount.toString().padStart(2, "0")}</strong><span>Need attention</span></div>
-              <div><strong>4.2<span>h</span></strong><span>Study time this week</span></div>
+              <div><strong>{liveNodes.reduce((sum, node) => sum + node.evidenceCount, 0).toString().padStart(2, "0")}</strong><span>Evidence records</span></div>
               <div className="ribbon-note"><span className="ribbon-pulse" /> Illustrative data for the hackathon demo</div>
             </section>
 
@@ -282,7 +282,7 @@ export default function Home() {
               <div><span className="section-kicker">01 / UNDERSTANDING GRAPH</span><h2>Your knowledge, connected.</h2></div>
               <button className="text-action" onClick={() => setSection("Knowledge map")}>Explore full map <ArrowRight size={16} /></button>
             </div>
-            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
+            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} onSelectConcept={setSelectedConceptId} onOpenConcept={openConcept} />
 
             <section className="overview-lower">
               <div className="activity-panel">
@@ -468,21 +468,19 @@ export default function Home() {
           <div className="record-page">
             <div className="page-intro"><span className="section-kicker">EVIDENCE OVER TIME <span className="demo-stamp">DEMO DATASET</span></span><h1>Progress with proof.</h1><p>A sample learning record showing how NEXORA can make progress visible beyond a single score.</p></div>
             <div className="record-summary">
-              <div><span>CONCEPTS REVIEWED</span><strong>18</strong><small>Across 3 subjects</small></div>
-              <div><span>SECURE CONCEPTS</span><strong>06</strong><small>Evidence repeated over time</small></div>
-              <div><span>GROWTH THIS MONTH</span><strong>+14%</strong><small>Illustrative demo trend</small></div>
+              <div><span>CONCEPTS IN MAP</span><strong>{liveNodes.length.toString().padStart(2, "0")}</strong><small>Across the Mathematics pathway</small></div>
+              <div><span>SECURE CONCEPTS</span><strong>{secureCount.toString().padStart(2, "0")}</strong><small>Based on current map status</small></div>
+              <div><span>YOUR PRACTICE RECORDS</span><strong>{Object.values(progressOverrides).reduce((sum, item) => sum + item.evidenceCount, 0).toString().padStart(2, "0")}</strong><small>Saved in this browser</small></div>
             </div>
             <div className="record-table">
-              <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT</span><span>MASTERY</span><span>STATUS</span><span>LAST REVIEWED</span></div>
-              {[
-                ["Variables","Mathematics","91%","Secure","Today","variables"],
-                ["Photosynthesis","Science","78%","Secure","Yesterday",""],
-                ["Distributive property","Mathematics","36%","Needs attention","Today","distributive"],
-                ["Persuasive techniques","English","64%","Developing","2 days ago",""],
-                ["Inverse operations","Mathematics","67%","Developing","3 days ago","inverse"],
-              ].map(row => <button className="record-table-row record-row-button" key={row[0]} onClick={() => row[5] ? openConcept(row[5]) : openSubject(row[1])} aria-label={`Open ${row[0]}`}><strong>{row[0]}</strong><span>{row[1]}</span><b>{row[2]}</b><span className={"record-status " + row[3].toLowerCase().replaceAll(" ", "-")}>{row[3]}</span><span>{row[4]}</span><ArrowRight size={16} /></button>)}
+              <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT</span><span>MASTERY</span><span>STATUS</span><span>RECORD</span></div>
+              {liveNodes.map((node) => <button className="record-table-row record-row-button" key={node.id} onClick={() => openConcept(node.id)} aria-label={"Open " + node.label}>
+                <strong>{node.label}</strong><span>Mathematics</span><b>{node.mastery === null ? "—" : node.mastery + "%"}</b>
+                <span className={"record-status " + node.status.replaceAll("_", "-")}>{node.status.replaceAll("_", " ")}</span>
+                <span>{progressOverrides[node.id] ? "Your practice" : "Sample baseline"}</span><ArrowRight size={16}/>
+              </button>)}
             </div>
-            <div className="demo-disclaimer">All names, scores and dates on this page are fictional sample data created for the hackathon demo.</div>
+            <div className="demo-disclaimer">This record updates when the learning engine receives practice evidence. Concepts without your practice remain clearly marked as sample baseline data.</div>
           </div>
         )}
 
