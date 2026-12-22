@@ -25,6 +25,7 @@ type KnowledgeAtlasProps = {
   subtitle?: string;
   demo?: boolean;
   initialSelectedId?: string;
+  onOpenConcept?: (id: string) => void;
 };
 
 const statusLabels: Record<AtlasStatus, string> = {
@@ -41,6 +42,7 @@ export default function KnowledgeAtlas({
   subtitle = "Explore how ideas connect and where understanding is strongest.",
   demo = false,
   initialSelectedId = "distributive",
+  onOpenConcept,
 }: KnowledgeAtlasProps) {
   const [selectedId, setSelectedId] = useState(initialSelectedId);
   const selected = useMemo(
@@ -149,6 +151,7 @@ export default function KnowledgeAtlas({
           <div className="inspector-evidence"><span>EVIDENCE RECORDS</span><strong>{selected.evidenceCount}</strong></div>
           <div className="inspector-next"><span>NEXT LEARNING MOVE</span><p>{selected.nextStep}</p></div>
           <div className="inspector-foot">Select another node to compare concepts and trace connections.</div>
+          {onOpenConcept && <button className="inspector-open-button" onClick={() => onOpenConcept(selected.id)}>Open concept workspace <span aria-hidden="true">→</span></button>}
         </aside>
       </div>
     </section>

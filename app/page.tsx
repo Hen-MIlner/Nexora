@@ -7,6 +7,7 @@ import {
   TrendingUp, X,
 } from "lucide-react";
 import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
+import LearningSuite from "@/components/learning-suite";
 import type {
   LearningDimension,
   LearningEvaluation,
@@ -28,11 +29,12 @@ type EngineResult = {
   understandingMap: UnderstandingMap;
 };
 
-type Section = "Overview" | "Knowledge map" | "Start learning" | "Learning record" | "Study library";
+type Section = "Overview" | "Knowledge map" | "Learning studio" | "Start learning" | "Learning record" | "Study library";
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
   { label: "Overview", icon: GraduationCap },
   { label: "Knowledge map", icon: BrainCircuit },
+  { label: "Learning studio", icon: Target },
   { label: "Start learning", icon: Sparkles },
   { label: "Learning record", icon: TrendingUp },
   { label: "Study library", icon: Library },
@@ -144,7 +146,7 @@ export default function Home() {
 
   function openConcept(id: string) {
     setSelectedConceptId(id);
-    setSection("Knowledge map");
+    setSection("Learning studio");
   }
 
   function openStudyTopic(nextSubject: string, nextTopic: string) {
@@ -210,7 +212,7 @@ export default function Home() {
               <div><span className="section-kicker">01 / UNDERSTANDING GRAPH</span><h2>Your knowledge, connected.</h2></div>
               <button className="text-action" onClick={() => setSection("Knowledge map")}>Explore full map <ArrowRight size={16} /></button>
             </div>
-            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} />
+            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
 
             <section className="overview-lower">
               <div className="activity-panel">
@@ -239,7 +241,7 @@ export default function Home() {
               <h1>Knowledge is connected.</h1>
               <p>Choose a concept to inspect its mastery, evidence and next learning move. Related concepts stay highlighted as you explore.</p>
             </div>
-            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo initialSelectedId={selectedConceptId} />
+            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
             <div className="demo-disclaimer">Sample learner data for the hackathon demonstration. Relationships represent the example mathematics learning pathway.</div>
           </div>
         )}
@@ -349,6 +351,16 @@ export default function Home() {
               <div className="method-step"><span>04</span><strong>Adapt</strong><p>Choose what to work on next.</p></div>
             </section>
           </div>
+        )}
+
+        {section === "Learning studio" && (
+          <LearningSuite
+            nodes={demoNodes}
+            edges={demoEdges}
+            selectedConceptId={selectedConceptId}
+            onSelectConcept={setSelectedConceptId}
+            onStartLearning={openStudyTopic}
+          />
         )}
 
         {section === "Learning record" && (
