@@ -6,7 +6,7 @@ export const runtime="nodejs";export const maxDuration=30;
 type Row={topic:string;concept:string;mastery_score:number;evidence_count:number};
 function isRecord(v:unknown):v is Record<string,unknown>{return typeof v==="object"&&v!==null&&!Array.isArray(v);}
 function clean(v:unknown,max:number){if(typeof v!=="string")return null;const s=v.trim();return s&&s.length<=max?s:null;}
-function parse(reply:string){const cleaned=reply.trim().replace(/^\\x60{3}(?:json)?\\s*/i,"").replace(/\\s*\\x60{3}$/,"");const value:unknown=JSON.parse(cleaned);if(!isRecord(value))throw new Error("Invalid recommendation");return value;}
+function parse(reply:string){const fence=String.fromCharCode(96).repeat(3);let cleaned=reply.trim();if(cleaned.startsWith(fence))cleaned=cleaned.slice(3).replace(/^json\s*/i,"");if(cleaned.endsWith(fence))cleaned=cleaned.slice(0,-3).trim();const value:unknown=JSON.parse(cleaned);if(!isRecord(value))throw new Error("Invalid recommendation");return value;}
 export async function POST(){
  try{
   const supabase=await createClient();const {data:auth,error:authError}=await supabase.auth.getClaims();
