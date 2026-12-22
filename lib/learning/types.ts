@@ -68,6 +68,7 @@ export type UnderstandingMap = {
 };
 
 export type LearningSessionState = {
+  sessionId: string;
   subject: string;
   topic: string;
   stage: LearningStage;

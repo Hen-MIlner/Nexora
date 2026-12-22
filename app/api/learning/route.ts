@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateTutorReply } from "@/lib/ai/groq";
 import { DIAGNOSTIC_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
 import type { ChatMessage } from "@/lib/ai/types";
@@ -114,6 +116,7 @@ function isEvidenceRecord(value: unknown): boolean {
 function isSession(value: unknown): value is LearningSessionState {
   if (!isRecord(value) || !isRecord(value.question)) return false;
   return (
+    typeof value.sessionId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.sessionId) &&
     cleanText(value.subject, 80) !== null &&
     cleanText(value.topic, 120) !== null &&
     ["diagnostic", "explanation", "practice", "review"].includes(String(value.stage)) &&
@@ -138,6 +141,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "The request body is invalid." }, { status: 400 });
   }
 
+  let supabase;
+  try {
+    supabase = await createSupabaseServerClient();
+    const { data: authData, error: authError } = await supabase.auth.getClaims();
+    if (authError || typeof authData?.claims?.sub !== "string") {
+      return NextResponse.json({ error: "Sign in to save your learning progress." }, { status: 401 });
+    }
+  } catch (error) {
+    console.error("Learning authentication error:", error);
+    return NextResponse.json({ error: "NEXORA could not verify your account." }, { status: 503 });
+  }
+
   try {
     if (body.action === "diagnose") {
       const subject = cleanText(body.subject, 80);
@@ -156,7 +171,7 @@ export async function POST(request: NextRequest) {
       const explanation = cleanText(data.explanation, 800) ?? "Answer in your own words. It is fine if you are unsure.";
       const nextAction = cleanText(data.nextAction, 300) ?? "Nexora will use your answer to choose what to teach next.";
       const session: LearningSessionState = {
-        subject, topic, stage: "diagnostic", question, attempts: 0, mastery: 0, evidenceCount: 0, evidence: [],
+        sessionId: randomUUID(), subject, topic, stage: "diagnostic", question, attempts: 0, mastery: 0, evidenceCount: 0, evidence: [],
       };
       return NextResponse.json({
         stage: "diagnostic", question, explanation, evaluation: null,
@@ -188,20 +203,37 @@ export async function POST(request: NextRequest) {
       const question = parseQuestion(data.question);
       const explanation = cleanText(data.explanation, 1500) ?? evaluation.feedback;
       const nextAction = cleanText(data.nextAction, 300) ?? evaluation.nextStep;
-      const nextSession = buildNextSession(session, evaluation);
+      const { data: savedProgress, error: saveError } = await supabase.rpc("record_learning_evidence", {
+        p_session_id: session.sessionId,
+        p_subject: session.subject,
+        p_topic: session.topic,
+        p_concept: session.question.concept,
+        p_question: session.question.prompt,
+        p_answer: answer,
+        p_score: evaluation.score,
+        p_dimensions: evaluation.dimensions,
+        p_demonstrated_points: evaluation.demonstratedPoints,
+        p_knowledge_gaps: evaluation.knowledgeGaps,
+        p_feedback: evaluation.feedback,
+        p_misconception: evaluation.misconception,
+        p_next_step: evaluation.nextStep,
+      });
+      if (saveError) {
+        console.error("Learning evidence save failed:", saveError);
+        return NextResponse.json({ error: "Your answer was assessed but could not be saved. Please try submitting it again." }, { status: 503 });
+      }
+      const saved = Array.isArray(savedProgress) ? savedProgress[0] : savedProgress;
+      if (!saved) return NextResponse.json({ error: "NEXORA did not receive a saved progress record. Please try again." }, { status: 503 });
+      const nextSession = buildNextSession({ ...session, mastery: 0, evidenceCount: 0, evidence: [] }, evaluation);
+      nextSession.mastery = Number(saved.mastery_score);
+      nextSession.evidenceCount = Number(saved.evidence_count);
       nextSession.question = question;
       const understandingMap = buildUnderstandingMap(session.topic, nextSession.evidence);
       return NextResponse.json({
-        stage: "practice",
-        question,
-        explanation,
-        evaluation,
-        mastery: nextSession.mastery,
-        evidenceCount: nextSession.evidenceCount,
-        masteryLabel: masteryLabel(nextSession.mastery),
-        nextAction,
-        session: nextSession,
-        understandingMap,
+        stage: "practice", question, explanation, evaluation,
+        mastery: nextSession.mastery, evidenceCount: nextSession.evidenceCount,
+        masteryLabel: masteryLabel(nextSession.mastery), nextAction, session: nextSession,
+        understandingMap, savedAt: saved.last_evidence_at,
       }, { headers: { "Cache-Control": "no-store" } });
     }
 

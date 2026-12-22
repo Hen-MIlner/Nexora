@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
   GraduationCap, Library, Loader2, RotateCcw, Send, Sparkles, Target,
@@ -31,6 +33,8 @@ type EngineResult = {
 
 type Section = "Overview" | "My subjects" | "Subject workspace" | "Knowledge map" | "Concept page" | "Learning studio" | "Start learning" | "Progress" | "Library";
 type ProgressOverride = { mastery: number; evidenceCount: number; nextStep: string };
+type ProgressRecord = { topic:string; concept:string; mastery_score:number; evidence_count:number; last_evidence_at:string; subject:string; next_step:string };
+type EvidenceRecord = { id:string; subject:string; topic:string; concept:string; question:string; answer:string; score:number; feedback:string; next_step:string; created_at:string };
 type Recommendation = { concept: string; mastery: number | null; recommendation: string; explanation: string; exercise: string; source: "ai" | "fallback" };
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
@@ -77,30 +81,46 @@ const demoEdges: AtlasEdge[] = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [progressOverrides, setProgressOverrides] = useState<Record<string, ProgressOverride>>({});
-  const [progressReady, setProgressReady] = useState(false);
+  const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([]);
+  const [recentEvidence, setRecentEvidence] = useState<EvidenceRecord[]>([]);
+  const [progressLoading, setProgressLoading] = useState(true);
+  const [progressError, setProgressError] = useState("");
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
+
+  async function refreshProgress() {
+    try {
+      const response = await fetch("/api/progress", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load your saved progress.");
+      const records = (data.progress ?? []) as ProgressRecord[];
+      setRecentEvidence((data.evidence ?? []) as EvidenceRecord[]);
+      const mapped: Record<string, ProgressOverride> = {};
+      const normalize = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      for (const record of records) {
+        const node = demoNodes.find(item => normalize(item.label) === normalize(record.concept));
+        if (node) mapped[node.id] = { mastery:Number(record.mastery_score), evidenceCount:Number(record.evidence_count), nextStep:record.next_step };
+      }
+      setProgressOverrides(mapped);
+      setProgressRecords(records);
+      setProgressError("");
+    } catch (error) {
+      setProgressError(error instanceof Error ? error.message : "Could not load your saved progress.");
+    } finally { setProgressLoading(false); }
+  }
 
   useEffect(() => {
     const saved = window.localStorage.getItem("nexora-theme");
     if (saved === "light" || saved === "dark") setTheme(saved);
-    try {
-      const stored = window.localStorage.getItem("nexora-progress-v1");
-      if (stored) setProgressOverrides(JSON.parse(stored) as Record<string, ProgressOverride>);
-    } catch { window.localStorage.removeItem("nexora-progress-v1"); }
-    finally { setProgressReady(true); }
+    void refreshProgress();
   }, []);
 
-  useEffect(() => {
-    window.localStorage.setItem("nexora-theme", theme);
-  }, [theme]);
-  useEffect(() => {
-    if (progressReady) window.localStorage.setItem("nexora-progress-v1", JSON.stringify(progressOverrides));
-  }, [progressOverrides, progressReady]);
+  useEffect(() => { window.localStorage.setItem("nexora-theme", theme); }, [theme]);
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [session, setSession] = useState<LearningSessionState | null>(null);
@@ -108,6 +128,13 @@ export default function Home() {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  async function signOut() {
+    const supabase = createSupabaseBrowserClient();
+    await supabase.auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  }
 
   async function callEngine(payload: Record<string, unknown>) {
     setBusy(true);
@@ -123,12 +150,7 @@ export default function Home() {
       const next = data as EngineResult;
       setResult(next);
       setSession(next.session);
-      if (payload.action === "respond" && next.evaluation) {
-        const id = next.session.topic.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        if (demoNodes.some((node) => node.id === id)) {
-          setProgressOverrides((current) => ({ ...current, [id]: { mastery: next.session.mastery, evidenceCount: next.session.evidenceCount, nextStep: next.nextAction } }));
-        }
-      }
+      if (payload.action === "respond") await refreshProgress();
       setAnswer("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -192,7 +214,7 @@ export default function Home() {
   const overallMastery = assessedNodes.length ? Math.round(assessedNodes.reduce((sum, node) => sum + (node.mastery ?? 0), 0) / assessedNodes.length) : 0;
   const secureCount = liveNodes.filter((node) => node.status === "secure").length;
   const attentionCount = liveNodes.filter((node) => node.status === "needs_attention").length;
-  const practiceEvidenceCount = Object.values(progressOverrides).reduce((sum, item) => sum + item.evidenceCount, 0);
+  const practiceEvidenceCount = progressRecords.reduce((sum, item) => sum + Number(item.evidence_count), 0);
   useEffect(() => {
     let cancelled = false;
     async function refreshRecommendation() {
@@ -226,12 +248,12 @@ export default function Home() {
           })}
         </nav>
         <div className="sidebar-note"><div className="sidebar-note-icon"><Sparkles size={16}/></div><strong>Learn with understanding.</strong><p>NEXORA connects what you know with what to learn next.</p></div>
-        <div className="sidebar-profile"><div className="profile-avatar">A</div><div><strong>Alex Morgan</strong><span>Demo learner</span></div></div>
+        <div className="sidebar-profile"><div className="profile-avatar">S</div><div><strong>Student account</strong><span>Private learning record</span></div></div>
       </aside>
       <div className="nexora-main">
         <header className="nexora-topbar">
           <div className="crumb"><span>WORKSPACE</span><ChevronRight size={13}/><strong>{section === "Subject workspace" ? selectedSubject : section === "Concept page" ? selectedConcept.label : section}</strong></div>
-          <div className="topbar-actions"><span className="demo-environment"><i/> HACKATHON DEMO</span><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button></div>
+          <div className="topbar-actions"><span className="demo-environment"><i/> STUDENT WORKSPACE</span><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button><button className="signout-button" onClick={() => void signOut()}>Sign out</button></div>
         </header>
       <main className="app-content">
         {section === "Overview" && (
@@ -239,13 +261,13 @@ export default function Home() {
             <section className="overview-hero">
               <div>
                 <div className="section-kicker">YOUR LEARNING COMMAND CENTRE <span className="demo-stamp">HACKATHON DEMO</span></div>
-                <h1 className="greeting-title">Hi Alex<span className="greeting-period">.</span></h1>
+                <h1 className="greeting-title">Welcome back<span className="greeting-period">.</span></h1>
                 <h2 className="greeting-subtitle">Your learning, in full view.</h2>
                 <p>See what is clicking, what needs work, and exactly where to go next. Your knowledge map connects every concept.</p>
               </div>
               <div className="hero-score">
                 <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>{overallMastery}<span>%</span></strong></div>
-                <div><span>OVERALL MASTERY</span><strong>Evidence-led learning</strong><small>Sample baseline plus your recorded practice</small></div>
+                <div><span>YOUR SAVED MASTERY</span><strong>Evidence-led learning</strong><small>{progressLoading ? "Loading your account record" : `${progressRecords.length} concepts with saved evidence`}</small></div>
               </div>
             </section>
 
@@ -452,21 +474,30 @@ export default function Home() {
 
         {section === "Progress" && (
           <div className="record-page">
-            <div className="page-intro"><span className="section-kicker">EVIDENCE OVER TIME <span className="demo-stamp">DEMO DATASET</span></span><h1>Progress with proof.</h1><p>A sample learning record showing how NEXORA can make progress visible beyond a single score.</p></div>
+            <div className="page-intro"><span className="section-kicker">YOUR SAVED EVIDENCE</span><h1>Progress with proof.</h1><p>Every assessment saved to your account, with the feedback and next step that came from it.</p></div>
             <div className="record-summary">
-              <div><span>CONCEPTS IN MAP</span><strong>{liveNodes.length.toString().padStart(2, "0")}</strong><small>Across the Mathematics pathway</small></div>
-              <div><span>SECURE CONCEPTS</span><strong>{secureCount.toString().padStart(2, "0")}</strong><small>Based on current map status</small></div>
-              <div><span>YOUR PRACTICE RECORDS</span><strong>{Object.values(progressOverrides).reduce((sum, item) => sum + item.evidenceCount, 0).toString().padStart(2, "0")}</strong><small>Saved in this browser</small></div>
+              <div><span>CONCEPTS ASSESSED</span><strong>{progressRecords.length.toString().padStart(2, "0")}</strong><small>With saved practice evidence</small></div>
+              <div><span>SECURE CONCEPTS</span><strong>{progressRecords.filter(record => Number(record.mastery_score) >= 70).length.toString().padStart(2, "0")}</strong><small>Based on saved mastery scores</small></div>
+              <div><span>YOUR PRACTICE RECORDS</span><strong>{practiceEvidenceCount.toString().padStart(2, "0")}</strong><small>Saved to your account</small></div>
             </div>
-            <div className="record-table">
-              <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT</span><span>MASTERY</span><span>STATUS</span><span>RECORD</span></div>
-              {liveNodes.map((node) => <button className="record-table-row record-row-button" key={node.id} onClick={() => openConcept(node.id)} aria-label={"Open " + node.label}>
-                <strong>{node.label}</strong><span>Mathematics</span><b>{node.mastery === null ? "—" : node.mastery + "%"}</b>
-                <span className={"record-status " + node.status.replaceAll("_", "-")}>{node.status.replaceAll("_", " ")}</span>
-                <span>{progressOverrides[node.id] ? "Your practice" : "Sample baseline"}</span><ArrowRight size={16}/>
-              </button>)}
-            </div>
-            <div className="demo-disclaimer">This record updates when the learning engine receives practice evidence. Concepts without your practice remain clearly marked as sample baseline data.</div>
+            {progressError && <div className="engine-error"><X size={15}/> {progressError}</div>}
+            {progressLoading ? <div className="record-empty">Loading your saved learning record…</div> : progressRecords.length === 0 ? <div className="record-empty"><strong>No learning evidence yet.</strong><p>Start a learning session, answer a question and NEXORA will save your assessment here.</p><button className="focus-button" onClick={() => setSection("Start learning")}>Start learning <ArrowRight size={16}/></button></div> : (
+              <>
+                <div className="record-table">
+                  <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT / TOPIC</span><span>MASTERY</span><span>EVIDENCE</span><span>LAST UPDATED</span></div>
+                  {progressRecords.map(record => <button className="record-table-row record-row-button" key={record.topic + record.concept} onClick={() => openStudyTopic(record.subject, record.topic)}>
+                    <strong>{record.concept}</strong><span>{record.subject} · {record.topic}</span><b>{Math.round(Number(record.mastery_score))}%</b><span>{record.evidence_count} record{record.evidence_count === 1 ? "" : "s"}</span><span>{new Date(record.last_evidence_at).toLocaleDateString()}</span><ArrowRight size={16}/>
+                  </button>)}
+                </div>
+                <section className="evidence-history">
+                  <div className="evidence-history-heading"><span className="section-kicker">RECENT ASSESSMENTS</span><strong>Your latest evidence.</strong></div>
+                  {recentEvidence.map(item => <article className="evidence-history-item" key={item.id}>
+                    <div className="evidence-history-meta"><strong>{item.concept}</strong><span>{item.subject} · {item.topic}</span><b>{item.score}/100</b></div>
+                    <p>{item.feedback}</p><small>{new Date(item.created_at).toLocaleString()} · Next: {item.next_step}</small>
+                  </article>)}
+                </section>
+              </>
+            )}
           </div>
         )}
 
