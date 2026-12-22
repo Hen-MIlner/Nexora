@@ -2,10 +2,11 @@
 
 import { FormEvent, useState } from "react";
 import {
-  ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
-  CircleHelp, GraduationCap, Library, Loader2, RotateCcw, Send,
-  Sparkles, Target, TrendingUp, X,
+  Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
+  GraduationCap, Library, Loader2, RotateCcw, Send, Sparkles, Target,
+  TrendingUp, X,
 } from "lucide-react";
+import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 import type {
   LearningDimension,
   LearningEvaluation,
@@ -27,7 +28,15 @@ type EngineResult = {
   understandingMap: UnderstandingMap;
 };
 
-type Section = "Overview" | "Start learning" | "Learning record" | "Study library";
+type Section = "Overview" | "Knowledge map" | "Start learning" | "Learning record" | "Study library";
+
+const nav: { label: Section; icon: typeof BrainCircuit }[] = [
+  { label: "Overview", icon: GraduationCap },
+  { label: "Knowledge map", icon: BrainCircuit },
+  { label: "Start learning", icon: Sparkles },
+  { label: "Learning record", icon: TrendingUp },
+  { label: "Study library", icon: Library },
+];
 
 const dimensionLabels: Record<LearningDimension, string> = {
   conceptualUnderstanding: "Conceptual understanding",
@@ -36,18 +45,47 @@ const dimensionLabels: Record<LearningDimension, string> = {
   application: "Application",
 };
 
-const nav: { label: Section; icon: typeof BrainCircuit }[] = [
-  { label: "Overview", icon: GraduationCap },
-  { label: "Start learning", icon: BrainCircuit },
-  { label: "Learning record", icon: TrendingUp },
-  { label: "Study library", icon: Library },
-];
-
 const topicExamples = [
   { subject: "Mathematics", topic: "Linear equations" },
   { subject: "Science", topic: "Photosynthesis" },
   { subject: "English", topic: "Analysing persuasive techniques" },
 ];
+
+const demoNodes: AtlasNode[] = [
+  { id: "variables", label: "Variables", x: 135, y: 150, status: "secure", mastery: 91, evidenceCount: 8, description: "Recognising unknown values and representing them with symbols.", nextStep: "Use variables to translate a written situation into an equation." },
+  { id: "equality", label: "Equality", x: 360, y: 105, status: "secure", mastery: 88, evidenceCount: 6, description: "Understanding that an equation states two expressions have the same value.", nextStep: "Explain why the same operation must be applied to both sides." },
+  { id: "inverse", label: "Inverse operations", x: 360, y: 285, status: "developing", mastery: 67, evidenceCount: 5, description: "Using opposite operations to isolate an unknown while preserving equality.", nextStep: "Practise choosing the inverse operation that undoes each step." },
+  { id: "one-step", label: "One-step equations", x: 585, y: 165, status: "secure", mastery: 84, evidenceCount: 7, description: "Solving equations that require one inverse operation.", nextStep: "Move from one-step equations to equations with multiple operations." },
+  { id: "distributive", label: "Distributive property", x: 585, y: 385, status: "needs_attention", mastery: 36, evidenceCount: 3, description: "Expanding brackets by multiplying the factor outside by every term inside.", nextStep: "Work through a visual area model, then expand 3(x + 4) and check each term." },
+  { id: "multi-step", label: "Multi-step equations", x: 815, y: 250, status: "developing", mastery: 58, evidenceCount: 4, description: "Combining inverse operations and simplifying expressions to solve more involved equations.", nextStep: "Strengthen bracket expansion before attempting longer equations." },
+  { id: "graphing", label: "Coordinate graphing", x: 815, y: 445, status: "not_assessed", mastery: null, evidenceCount: 0, description: "Connecting algebraic equations to their visual representation on a coordinate plane.", nextStep: "Complete a short diagnostic to establish a starting point." },
+  { id: "word-problems", label: "Word problems", x: 135, y: 440, status: "not_assessed", mastery: null, evidenceCount: 0, description: "Turning a written scenario into a mathematical model and explaining the result.", nextStep: "Start with a simple context and identify the unknown quantity." },
+];
+
+const demoEdges: AtlasEdge[] = [
+  { source: "variables", target: "one-step", label: "represents" },
+  { source: "equality", target: "one-step", label: "supports" },
+  { source: "inverse", target: "one-step", label: "used to solve" },
+  { source: "one-step", target: "multi-step", label: "builds towards" },
+  { source: "distributive", target: "multi-step", label: "supports" },
+  { source: "multi-step", target: "graphing", label: "connects to" },
+  { source: "word-problems", target: "variables", label: "uses" },
+];
+
+function ActivityChart() {
+  return (
+    <div className="activity-chart">
+      <div className="chart-y-labels"><span>4h</span><span>3h</span><span>2h</span><span>1h</span><span>0</span></div>
+      <svg viewBox="0 0 640 180" preserveAspectRatio="none" role="img" aria-label="Sample study activity across seven days">
+        {[20, 57, 94, 131, 168].map((y) => <line key={y} x1="0" x2="640" y1={y} y2={y} className="chart-gridline" />)}
+        <path d="M0 130 C40 126 48 88 92 98 S150 136 184 112 S246 50 276 70 S340 105 368 82 S425 42 460 61 S525 113 552 77 S605 48 640 34 L640 168 L0 168 Z" className="chart-area" />
+        <path d="M0 130 C40 126 48 88 92 98 S150 136 184 112 S246 50 276 70 S340 105 368 82 S425 42 460 61 S525 113 552 77 S605 48 640 34" className="chart-line" />
+        {[[0,130],[92,98],[184,112],[276,70],[368,82],[460,61],[552,77],[640,34]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="4" className="chart-point" />)}
+      </svg>
+      <div className="chart-x-labels"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+    </div>
+  );
+}
 
 export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
@@ -69,9 +107,7 @@ export default function Home() {
         body: JSON.stringify(payload),
       });
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || "Nexora could not respond. Try again.");
-      }
+      if (!response.ok) throw new Error(data.error || "Nexora could not respond. Try again.");
       const next = data as EngineResult;
       setResult(next);
       setSession(next.session);
@@ -105,89 +141,88 @@ export default function Home() {
     setError("");
   }
 
+  function practiseDemoGap() {
+    setSubject("Mathematics");
+    setTopic("Distributive property");
+    setSection("Start learning");
+    resetSession();
+  }
+
   const active = Boolean(session && result);
 
   return (
     <div className="nexora-shell">
-      <aside className="nexora-sidebar">
-        <button className="nexora-brand" onClick={() => { resetSession(); setSection("Overview"); }}>
-          <span className="brand-symbol"><Sparkles size={19} /></span>
-          <span>Nexora</span><span className="brand-tag">LEARN</span>
+      <header className="site-header">
+        <button className="site-brand" onClick={() => setSection("Overview")} aria-label="NEXORA overview">
+          <span className="site-brand-mark"><BrainCircuit size={20} /></span>
+          <span>NEXORA</span>
         </button>
-        <div className="nav-caption">YOUR WORKSPACE</div>
-        <nav className="nexora-nav" aria-label="Main navigation">
-          {nav.map(({ label, icon: Icon }) => (
-            <button key={label} onClick={() => setSection(label)} className={section === label ? "selected" : ""}>
-              <Icon size={18} /><span>{label}</span>
-              {label === "Start learning" && <span className="nav-active-dot" />}
-            </button>
+        <nav className="site-nav" aria-label="Main navigation">
+          {nav.map(({ label }) => (
+            <button key={label} className={section === label ? "active" : ""} onClick={() => setSection(label)}>{label}</button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <div className="sidebar-note-icon"><CircleHelp size={17} /></div>
-          <strong>Learning, not answer-copying.</strong>
-          <p>Nexora checks what you understand, then adapts the next step to you.</p>
-        </div>
-        <div className="sidebar-profile">
-          <div className="profile-avatar">N</div>
-          <div><strong>Student workspace</strong><span>Learning dashboard</span></div>
-        </div>
-      </aside>
+        <div className="demo-environment"><span /> HACKATHON DEMO</div>
+      </header>
 
-      <main className="nexora-main">
-        <header className="nexora-topbar">
-          <div className="crumb">Workspace <ChevronRight size={14} /> <strong>{section}</strong></div>
-          <div className="top-status"><span /> Your learning workspace</div>
-        </header>
-
+      <main className="app-content">
         {section === "Overview" && (
-          <div className="dashboard-page">
-            <section className="dashboard-heading">
-              <div className="eyebrow">OVERVIEW</div>
-              <h1>Your learning workspace</h1>
-              <p>Pick up a topic, work through a question, and see what your answers demonstrate.</p>
-            </section>
-            <section className="dashboard-grid">
-              <div className="dashboard-start-card">
-                <div className="dashboard-card-kicker">YOUR NEXT STEP</div>
-                <h2>{active ? "Continue your learning session" : "What are you working on?"}</h2>
-                <p>{active ? `You are working on ${session?.topic} in ${session?.subject}. Continue where you left off.` : "Start with any subject or topic. Nexora will ask a question to understand your starting point."}</p>
-                <button className="start-button" onClick={() => setSection("Start learning")}>
-                  {active ? "Continue session" : "Start a learning session"} <ArrowRight size={16} />
-                </button>
-              </div>
-              <div className="dashboard-status-card">
-                <div className="dashboard-card-kicker">CURRENT SESSION</div>
-                {active ? (
-                  <>
-                    <span className="status-indicator active" />
-                    <h3>{session?.topic}</h3>
-                    <p>{session?.subject} · {session?.attempts} question{session?.attempts === 1 ? "" : "s"} answered</p>
-                    <div className="dashboard-status-detail"><span>Current understanding score</span><strong>{result?.mastery ?? 0}/100</strong></div>
-                  </>
-                ) : (
-                  <>
-                    <span className="status-indicator" />
-                    <h3>No active session</h3>
-                    <p>Your current topic and progress will appear here while you work.</p>
-                  </>
-                )}
-                <small>Session progress is temporary and is not saved between visits yet.</small>
-              </div>
-            </section>
-            <section className="dashboard-assessment">
+          <div className="overview-page">
+            <section className="overview-hero">
               <div>
-                <div className="eyebrow">HOW PROGRESS IS ASSESSED</div>
-                <h2>Evidence, not guesswork.</h2>
-                <p>Nexora looks at four parts of your answer. A score is only one signal; the written evidence and next steps matter too.</p>
+                <div className="section-kicker">THE LEARNING INTELLIGENCE PLATFORM <span className="demo-stamp">DEMO DATASET</span></div>
+                <h1>See what you know.<br /><em>Find what connects.</em></h1>
+                <p>NEXORA maps understanding across concepts, spots gaps and turns evidence into a smarter next step.</p>
               </div>
-              <div className="assessment-list">
-                <div><span>01</span><strong>Conceptual understanding</strong><small>30%</small></div>
-                <div><span>02</span><strong>Reasoning</strong><small>30%</small></div>
-                <div><span>03</span><strong>Accuracy</strong><small>25%</small></div>
-                <div><span>04</span><strong>Application</strong><small>15%</small></div>
+              <div className="hero-score">
+                <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>72<span>%</span></strong></div>
+                <div><span>OVERALL MASTERY</span><strong>+8 pts this week</strong><small>Across the sample learner's mapped concepts</small></div>
               </div>
             </section>
+
+            <section className="metric-ribbon" aria-label="Sample learner metrics">
+              <div><strong>18</strong><span>Concepts mapped</span></div>
+              <div><strong>06</strong><span>Secure concepts</span></div>
+              <div><strong>03</strong><span>Need attention</span></div>
+              <div><strong>4.2<span>h</span></strong><span>Study time this week</span></div>
+              <div className="ribbon-note"><span className="ribbon-pulse" /> Illustrative data for the hackathon demo</div>
+            </section>
+
+            <div className="overview-section-heading">
+              <div><span className="section-kicker">01 / UNDERSTANDING GRAPH</span><h2>Your knowledge, connected.</h2></div>
+              <button className="text-action" onClick={() => setSection("Knowledge map")}>Explore full map <ArrowRight size={16} /></button>
+            </div>
+            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo />
+
+            <section className="overview-lower">
+              <div className="activity-panel">
+                <div className="panel-heading"><div><span className="section-kicker">02 / LEARNING RHYTHM</span><h3>Activity over the week</h3></div><span className="chart-period">LAST 7 DAYS</span></div>
+                <div className="activity-total"><strong>4.2h</strong><span>focused learning <b>↑ 18%</b></span></div>
+                <ActivityChart />
+              </div>
+              <div className="focus-panel">
+                <span className="section-kicker">03 / RECOMMENDED NEXT</span>
+                <div className="focus-index">FOCUS AREA 01</div>
+                <h3>Strengthen the distributive property.</h3>
+                <p>It is currently the biggest gap affecting progress in multi-step equations.</p>
+                <div className="focus-meter"><span style={{ width: "36%" }} /></div>
+                <div className="focus-meter-label"><span>Current evidence</span><strong>36%</strong></div>
+                <button className="focus-button" onClick={practiseDemoGap}>Work on this concept <ArrowRight size={16} /></button>
+              </div>
+            </section>
+            <div className="demo-disclaimer">Demo environment · Student name, activity and performance figures are fictional sample data. Live learning assessments use the NEXORA learning engine.</div>
+          </div>
+        )}
+
+        {section === "Knowledge map" && (
+          <div className="atlas-page">
+            <div className="page-intro">
+              <span className="section-kicker">EXPLORE UNDERSTANDING</span>
+              <h1>Knowledge is connected.</h1>
+              <p>Choose a concept to inspect its mastery, evidence and next learning move. Related concepts stay highlighted as you explore.</p>
+            </div>
+            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo />
+            <div className="demo-disclaimer">Sample learner data for the hackathon demonstration. Relationships represent the example mathematics learning pathway.</div>
           </div>
         )}
 
@@ -207,13 +242,11 @@ export default function Home() {
                 <span className="art-node node-c"><CheckCircle2 size={16} /></span>
               </div>
             </section>
-
             <section className="engine-workspace">
               <div className="workspace-heading">
                 <div><div className="eyebrow">LEARNING SESSION</div><h2>{active ? "Your session is underway" : "Choose a subject and topic"}</h2></div>
                 {active && <button className="quiet-button" onClick={resetSession}><RotateCcw size={15} /> New session</button>}
               </div>
-
               {!session || !result ? (
                 <div className="start-layout">
                   <form className="start-form" onSubmit={startSession}>
@@ -222,11 +255,11 @@ export default function Home() {
                     <button className="start-button" type="submit" disabled={!subject.trim() || !topic.trim() || busy}>
                       {busy ? <><Loader2 className="spin" size={17} /> Preparing your session</> : <>Start learning <ArrowRight size={17} /></>}
                     </button>
-                    <p className="form-hint">Your first question is designed to find your starting point. You do not need to prepare.</p>
+                    <p className="form-hint">Your first question finds your starting point. You do not need to prepare.</p>
                   </form>
                   <div className="examples-panel">
                     <div className="examples-title"><Sparkles size={16} /> TRY A TOPIC</div>
-                    <p>Pick one of these examples, or enter your own.</p>
+                    <p>Pick an example or enter your own.</p>
                     {topicExamples.map(item => (
                       <button key={item.topic} onClick={() => { setSubject(item.subject); setTopic(item.topic); }}>
                         <span><strong>{item.topic}</strong><small>{item.subject}</small></span><ChevronRight size={16} />
@@ -241,14 +274,9 @@ export default function Home() {
                     <div className="question-block">
                       <div className="question-label"><span className="question-number">{result.evidenceCount === 0 ? "01" : String(result.evidenceCount + 1).padStart(2, "0")}</span> YOUR NEXT QUESTION</div>
                       <h3>{result.question.prompt}</h3>
-                      <p className="question-help">Think it through and explain your reasoning. It’s okay if you’re unsure — that helps Nexora work out what to teach next.</p>
+                      <p className="question-help">Think it through and explain your reasoning. It is okay if you are unsure — that helps NEXORA work out what to teach next.</p>
                     </div>
-                    {result.explanation && (
-                      <section className="explanation-card" aria-label="Concept explanation">
-                        <div className="explanation-heading"><Sparkles size={15} /> THE IDEA TO TAKE AWAY</div>
-                        <p>{result.explanation}</p>
-                      </section>
-                    )}
+                    {result.explanation && <section className="explanation-card" aria-label="Concept explanation"><div className="explanation-heading"><Sparkles size={15} /> THE IDEA TO TAKE AWAY</div><p>{result.explanation}</p></section>}
                     {result.evaluation && (
                       <div className="feedback-card">
                         <div className="feedback-title"><CheckCircle2 size={17} /> FEEDBACK ON YOUR LAST ANSWER</div>
@@ -257,7 +285,7 @@ export default function Home() {
                           {(Object.entries(result.evaluation.dimensions) as [LearningDimension, { score: number; evidence: string | null }][]).map(([key, dimension]) => (
                             <div className="rubric-item" key={key}>
                               <div className="rubric-label"><strong>{dimensionLabels[key]}</strong><span>{dimension.score}/4</span></div>
-                              <div className="rubric-bar"><span style={{ width: `${dimension.score * 25}%` }} /></div>
+                              <div className="rubric-bar"><span style={{ width: dimension.score * 25 + "%" }} /></div>
                               {dimension.evidence && <small>Evidence: “{dimension.evidence}”</small>}
                             </div>
                           ))}
@@ -272,12 +300,7 @@ export default function Home() {
                       <label htmlFor="learning-answer">YOUR THINKING</label>
                       <textarea id="learning-answer" value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Write your answer here. Show how you worked it out..." rows={4} maxLength={3000} required disabled={busy} />
                       {error && <div className="engine-error"><X size={15} /> {error}</div>}
-                      <div className="answer-actions">
-                        <span>{answer.length}/3000</span>
-                        <button className="start-button" type="submit" disabled={!answer.trim() || busy}>
-                          {busy ? <><Loader2 className="spin" size={16} /> Checking your thinking</> : <>Submit answer <Send size={16} /></>}
-                        </button>
-                      </div>
+                      <div className="answer-actions"><span>{answer.length}/3000</span><button className="start-button" type="submit" disabled={!answer.trim() || busy}>{busy ? <><Loader2 className="spin" size={16} /> Checking your thinking</> : <>Submit answer <Send size={16} /></>}</button></div>
                     </form>
                   </div>
                   <aside className="understanding-panel">
@@ -290,20 +313,16 @@ export default function Home() {
                     <div className="map-stat"><span>Questions answered</span><strong>{session.attempts}</strong></div>
                     <div className="map-branches" aria-label="Concepts in this topic">
                       {result.understandingMap.nodes.map(node => (
-                        <div className={`map-branch-node status-${node.status}`} key={node.id}>
-                          <span className="map-branch-dot" />
-                          <div><strong>{node.label}</strong><small>{node.status.replaceAll("_", " ")} · {node.evidenceCount} evidence item{node.evidenceCount === 1 ? "" : "s"}</small></div>
-                        </div>
+                        <div className={"map-branch-node status-" + node.status} key={node.id}><span className="map-branch-dot" /><div><strong>{node.label}</strong><small>{node.status.replaceAll("_", " ")} · {node.evidenceCount} evidence item{node.evidenceCount === 1 ? "" : "s"}</small></div></div>
                       ))}
-                      {result.understandingMap.nodes.length === 0 && <p className="map-empty">Concepts appear here as Nexora collects evidence from your answers.</p>}
+                      {result.understandingMap.nodes.length === 0 && <p className="map-empty">Concepts appear here as NEXORA collects evidence from your answers.</p>}
                     </div>
-                    <div className="map-note"><Target size={16} /><p>Progress changes as Nexora sees evidence in your answers. One correct answer does not mean you have mastered a topic.</p></div>
+                    <div className="map-note"><Target size={16} /><p>Progress changes as NEXORA sees evidence in your answers. One correct answer does not mean you have mastered a topic.</p></div>
                   </aside>
                 </div>
               )}
               {error && !active && <div className="engine-error start-error"><X size={15} /> {error}</div>}
             </section>
-
             <section className="method-strip">
               <div className="method-title"><div className="eyebrow">HOW NEXORA WORKS</div><h2>A learning loop that adapts.</h2></div>
               <div className="method-step"><span>01</span><strong>Diagnose</strong><p>Find your starting point.</p></div>
@@ -315,27 +334,35 @@ export default function Home() {
         )}
 
         {section === "Learning record" && (
-          <div className="secondary-page">
-            <div className="eyebrow">LEARNING RECORD</div><h1>Your progress should be backed by evidence.</h1>
-            <p>This page shows learning evidence from your sessions. Progress is only shown when Nexora has something real to assess.</p>
-            {active ? (
-              <div className="record-card">
-                <div className="record-card-top"><div><span className="record-subject">{session?.subject}</span><h2>{session?.topic}</h2></div><span className="record-live">CURRENT SESSION</span></div>
-                <div className="record-stats"><div><strong>{result?.mastery ?? 0}/100</strong><span>Current understanding</span></div><div><strong>{result?.evidenceCount ?? 0}</strong><span>Evidence items</span></div><div><strong>{session?.attempts ?? 0}</strong><span>Questions answered</span></div></div>
-                <p>This is a live session summary, not a saved history. Session records will need persistent storage before they can appear here after you leave.</p>
-                <button className="start-button" onClick={() => setSection("Start learning")}>Continue session <ArrowRight size={16} /></button>
-              </div>
-            ) : (
-              <div className="empty-learning"><div><TrendingUp size={23} /></div><strong>No learning record yet</strong><span>Start a session to collect evidence about what you understand. Saved session history is not available yet.</span><button className="start-button" onClick={() => setSection("Start learning")}>Start learning <ArrowRight size={16} /></button></div>
-            )}
+          <div className="record-page">
+            <div className="page-intro"><span className="section-kicker">EVIDENCE OVER TIME <span className="demo-stamp">DEMO DATASET</span></span><h1>Progress with proof.</h1><p>A sample learning record showing how NEXORA can make progress visible beyond a single score.</p></div>
+            <div className="record-summary">
+              <div><span>CONCEPTS REVIEWED</span><strong>18</strong><small>Across 3 subjects</small></div>
+              <div><span>SECURE CONCEPTS</span><strong>06</strong><small>Evidence repeated over time</small></div>
+              <div><span>GROWTH THIS MONTH</span><strong>+14%</strong><small>Illustrative demo trend</small></div>
+            </div>
+            <div className="record-table">
+              <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT</span><span>MASTERY</span><span>STATUS</span><span>LAST REVIEWED</span></div>
+              {[
+                ["Variables","Mathematics","91%","Secure","Today"],
+                ["Photosynthesis","Science","78%","Secure","Yesterday"],
+                ["Distributive property","Mathematics","36%","Needs attention","Today"],
+                ["Persuasive techniques","English","64%","Developing","2 days ago"],
+                ["Inverse operations","Mathematics","67%","Developing","3 days ago"],
+              ].map(row => <div className="record-table-row" key={row[0]}><strong>{row[0]}</strong><span>{row[1]}</span><b>{row[2]}</b><span className={"record-status " + row[3].toLowerCase().replaceAll(" ", "-")}>{row[3]}</span><span>{row[4]}</span></div>)}
+            </div>
+            <div className="demo-disclaimer">All names, scores and dates on this page are fictional sample data created for the hackathon demo.</div>
           </div>
         )}
 
         {section === "Study library" && (
-          <div className="secondary-page">
-            <div className="eyebrow">STUDY LIBRARY</div><h1>Keep your study resources in one place.</h1>
-            <p>The study library is not connected yet. It is planned for class notes, resources and source-based learning.</p>
-            <div className="empty-learning"><div><BookOpen size={23} /></div><strong>Study library coming later</strong><span>File uploads are not available yet. No files have been uploaded or stored.</span><button className="start-button" onClick={() => setSection("Overview")}>Go to overview <ArrowRight size={16} /></button></div>
+          <div className="library-page">
+            <div className="page-intro"><span className="section-kicker">LEARNING RESOURCES</span><h1>Build from good material.</h1><p>A sample library layout for the demo. These are example learning resources, not uploaded student files.</p></div>
+            <div className="library-feature"><div className="library-feature-mark"><BookOpen size={26} /></div><div><span className="section-kicker">FEATURED COLLECTION</span><h2>Algebra foundations</h2><p>Core ideas that support equations, expressions and mathematical modelling.</p></div><span className="library-count">04 RESOURCES</span></div>
+            <div className="library-list">
+              {[["01","Variables and expressions","Mathematics · 8 min read","Concept guide"],["02","The balance model","Mathematics · Interactive explainer","Visual model"],["03","Inverse operations","Mathematics · 6 min read","Practice notes"],["04","Expanding brackets","Mathematics · Worked examples","Worked examples"]].map(item => <div className="library-row" key={item[0]}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[2]}</small></div><em>{item[3]}</em><ArrowRight size={16} /></div>)}
+            </div>
+            <div className="demo-disclaimer">These are sample resource entries for the hackathon presentation. Resource uploads and student-owned libraries are not connected yet.</div>
           </div>
         )}
       </main>
