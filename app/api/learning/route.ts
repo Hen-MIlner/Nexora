@@ -79,8 +79,9 @@ function parseEvaluation(value: unknown, answer: string): LearningEvaluation {
     throw new Error("The learning engine did not return a rubric evaluation.");
   }
 
+  const rawDimensions = value.dimensions;
   const dimensions = Object.fromEntries(
-    DIMENSIONS.map((key) => [key, parseDimension(value.dimensions?.[key], answer)]),
+    DIMENSIONS.map((key) => [key, parseDimension(rawDimensions[key], answer)]),
   ) as Record<LearningDimension, LearningDimensionAssessment>;
   const feedback = cleanText(value.feedback, 1200);
   const nextStep = cleanText(value.nextStep, 500);
