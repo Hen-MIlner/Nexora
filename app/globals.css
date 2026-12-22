@@ -602,3 +602,48 @@ html,body{background:#090e1b!important;color:#f5f7ff!important}
 .nexora-shell[data-theme="dark"] .ls-shell .ls-subtitle,.nexora-shell[data-theme="dark"] .ls-shell .ls-description,.nexora-shell[data-theme="dark"] .ls-shell .ls-section-heading p,.nexora-shell[data-theme="dark"] .ls-shell .ls-muted-copy,.nexora-shell[data-theme="dark"] .ls-shell .ls-mission-content p,.nexora-shell[data-theme="dark"] .ls-shell .ls-gap-card>p,.nexora-shell[data-theme="dark"] .ls-shell .ls-timeline-item p{color:var(--nx-muted)}
 .nexora-shell[data-theme="dark"] .ls-shell .ls-card,.nexora-shell[data-theme="dark"] .ls-shell .ls-header-stat,.nexora-shell[data-theme="dark"] .ls-shell .ls-timeline-item{background:var(--nx-surface);border-color:var(--nx-line);color:var(--nx-text)}
 .nexora-shell[data-theme="dark"] .ls-shell .ls-tab:hover,.nexora-shell[data-theme="dark"] .ls-shell .ls-tab.is-active,.nexora-shell[data-theme="dark"] .ls-shell .ls-concept-picker,.nexora-shell[data-theme="dark"] .ls-shell .ls-gap-summary>div,.nexora-shell[data-theme="dark"] .ls-shell .ls-empty,.nexora-shell[data-theme="dark"] .ls-shell .ls-explain-guide,.nexora-shell[data-theme="dark"] .ls-shell .ls-guide-note,.nexora-shell[data-theme="dark"] .ls-shell .ls-feedback{background:var(--nx-surface-2);border-color:var(--nx-line);color:var(--nx-text)}
+
+/* Phone layout: compact bottom navigation and a scrollable, readable concept map. */
+@media(max-width:680px){
+.nexora-shell{min-height:100dvh}
+.nexora-shell .nexora-sidebar{position:fixed;inset:auto 0 0;z-index:50;width:100%;height:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:var(--nx-surface);border:0;border-top:1px solid var(--nx-line);box-shadow:0 -8px 24px rgba(10,24,44,.08)}
+.nexora-shell .nexora-brand,.nexora-shell .nav-caption,.nexora-shell .sidebar-note,.nexora-shell .sidebar-profile{display:none}
+.nexora-shell .nexora-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;overflow:visible;padding:0;width:100%}
+.nexora-shell .nexora-nav button{display:flex;min-width:0;min-height:49px;padding:5px 1px;flex-direction:column;justify-content:center;align-items:center;gap:3px;white-space:normal;border-radius:5px;font-size:8px;line-height:1.1}
+.nexora-shell .nexora-nav button svg{display:block;width:17px;height:17px}
+.nexora-shell .nexora-nav button span{overflow:hidden;max-width:100%;text-overflow:ellipsis}
+.nexora-shell .nexora-nav button .nav-active-dot{display:none}
+.nexora-shell .nexora-main{margin-left:0;min-width:0}
+.nexora-shell .nexora-topbar{position:sticky;top:0;z-index:20;height:52px;padding:0 14px;background:var(--nx-bg);border-bottom:1px solid var(--nx-line)}
+.nexora-shell .crumb{min-width:0;font-size:10px}
+.nexora-shell .crumb strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nexora-shell .theme-toggle span{display:none}
+.nexora-shell .app-content{padding:20px 14px calc(92px + env(safe-area-inset-bottom))}
+.nexora-shell .overview-hero{display:flex;flex-direction:column;gap:22px}
+.nexora-shell .greeting-title{font-size:clamp(42px,13vw,58px)}
+.nexora-shell .hero-score{width:100%;justify-content:flex-start}
+.nexora-shell .metric-ribbon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.nexora-shell .metric-ribbon>div{min-width:0;padding:13px}
+.nexora-shell .metric-ribbon .ribbon-note{grid-column:1/-1}
+.nexora-shell .subject-launcher{grid-template-columns:1fr}
+.nexora-shell .subject-launcher-heading{grid-column:auto}
+.nexora-shell .overview-section-heading{align-items:flex-start;flex-direction:column;gap:10px}
+.nexora-shell .overview-lower{grid-template-columns:1fr}
+.nexora-shell .atlas-layout{display:flex;flex-direction:column}
+.nexora-shell .atlas-canvas-wrap,.nexora-shell .atlas-inspector{width:100%;min-width:0}
+.nexora-shell .atlas-canvas{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.nexora-shell .atlas-canvas svg{display:block;width:760px;max-width:none;height:auto}
+.nexora-shell .atlas-module-head{align-items:flex-start;flex-direction:column;gap:8px}
+.nexora-shell .atlas-legend{flex-wrap:wrap;gap:9px 13px}
+.nexora-shell .concept-detail-grid{grid-template-columns:1fr}
+.nexora-shell .session-layout{display:flex;flex-direction:column}
+.nexora-shell .session-main,.nexora-shell .understanding-panel{width:100%;min-width:0}
+.nexora-shell .question-block h3{font-size:clamp(20px,6vw,27px)}
+.nexora-shell .answer-actions{align-items:stretch;flex-direction:column;gap:10px}
+.nexora-shell .answer-actions .start-button{width:100%;justify-content:center}
+.nexora-shell .record-table{overflow-x:auto}
+.nexora-shell .record-table-head,.nexora-shell .record-table-row{min-width:620px}
+.nexora-shell .library-row em{display:none}
+.nexora-shell .focus-button{width:100%;justify-content:center}
+}
+@media(max-width:390px){.nexora-shell .nexora-nav button{font-size:7px}.nexora-shell .app-content{padding-left:11px;padding-right:11px}}

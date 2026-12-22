@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
   GraduationCap, Library, Loader2, RotateCcw, Send, Sparkles, Target,
@@ -30,6 +30,8 @@ type EngineResult = {
 };
 
 type Section = "Overview" | "My subjects" | "Subject workspace" | "Knowledge map" | "Concept page" | "Learning studio" | "Start learning" | "Progress" | "Library";
+type ProgressOverride = { mastery: number; evidenceCount: number; nextStep: string };
+type Recommendation = { concept: string; mastery: number | null; recommendation: string; explanation: string; exercise: string; source: "ai" | "fallback" };
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
   { label: "Overview", icon: GraduationCap },
@@ -94,15 +96,26 @@ export default function Home() {
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [progressOverrides, setProgressOverrides] = useState<Record<string, ProgressOverride>>({});
+  const [progressReady, setProgressReady] = useState(false);
+  const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("nexora-theme");
     if (saved === "light" || saved === "dark") setTheme(saved);
+    try {
+      const stored = window.localStorage.getItem("nexora-progress-v1");
+      if (stored) setProgressOverrides(JSON.parse(stored) as Record<string, ProgressOverride>);
+    } catch { window.localStorage.removeItem("nexora-progress-v1"); }
+    finally { setProgressReady(true); }
   }, []);
 
   useEffect(() => {
     window.localStorage.setItem("nexora-theme", theme);
   }, [theme]);
+  useEffect(() => {
+    if (progressReady) window.localStorage.setItem("nexora-progress-v1", JSON.stringify(progressOverrides));
+  }, [progressOverrides, progressReady]);
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [session, setSession] = useState<LearningSessionState | null>(null);
@@ -125,6 +138,12 @@ export default function Home() {
       const next = data as EngineResult;
       setResult(next);
       setSession(next.session);
+      if (payload.action === "respond" && next.evaluation) {
+        const id = next.session.topic.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (demoNodes.some((node) => node.id === id)) {
+          setProgressOverrides((current) => ({ ...current, [id]: { mastery: next.session.mastery, evidenceCount: next.session.evidenceCount, nextStep: next.nextAction } }));
+        }
+      }
       setAnswer("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -177,7 +196,26 @@ export default function Home() {
   }
 
   const active = Boolean(session && result);
-  const selectedConcept = demoNodes.find((node) => node.id === selectedConceptId) ?? demoNodes[0];
+  const liveNodes = useMemo(() => demoNodes.map((node) => {
+    const saved = progressOverrides[node.id];
+    if (!saved) return node;
+    const status: AtlasNode["status"] = saved.mastery >= 70 ? "secure" : saved.mastery >= 40 ? "developing" : "needs_attention";
+    return { ...node, mastery: saved.mastery, evidenceCount: saved.evidenceCount, nextStep: saved.nextStep, status };
+  }), [progressOverrides]);
+  const selectedConcept = liveNodes.find((node) => node.id === selectedConceptId) ?? liveNodes[0];
+  useEffect(() => {
+    let cancelled = false;
+    async function refreshRecommendation() {
+      try {
+        const response = await fetch("/api/recommendation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nodes: liveNodes.map(({ id, label, mastery, status, evidenceCount }) => ({ id, label, mastery, status, evidenceCount })) }) });
+        const data = await response.json() as Recommendation;
+        if (response.ok && !cancelled) setRecommendation(data);
+      } catch { if (!cancelled) setRecommendation(null); }
+    }
+    void refreshRecommendation();
+    return () => { cancelled = true; };
+  }, [liveNodes]);
+
   const subjectTopics: Record<string, string[]> = {
     Mathematics: ["Linear equations", "Variables and expressions", "Inverse operations", "Distributive property"],
     Science: ["Photosynthesis", "Cell structure", "Ecosystems"],
@@ -240,7 +278,7 @@ export default function Home() {
               <div><span className="section-kicker">01 / UNDERSTANDING GRAPH</span><h2>Your knowledge, connected.</h2></div>
               <button className="text-action" onClick={() => setSection("Knowledge map")}>Explore full map <ArrowRight size={16} /></button>
             </div>
-            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
+            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
 
             <section className="overview-lower">
               <div className="activity-panel">
@@ -251,11 +289,12 @@ export default function Home() {
               <div className="focus-panel">
                 <span className="section-kicker">03 / RECOMMENDED NEXT</span>
                 <div className="focus-index">FOCUS AREA 01</div>
-                <h3>Strengthen the distributive property.</h3>
-                <p>It is currently the biggest gap affecting progress in multi-step equations.</p>
-                <div className="focus-meter"><span style={{ width: "36%" }} /></div>
-                <div className="focus-meter-label"><span>Current evidence</span><strong>36%</strong></div>
-                <button className="focus-button" onClick={practiseDemoGap}>Work on this concept <ArrowRight size={16} /></button>
+                <h3>{recommendation?.recommendation ?? "Finding your next learning move."}</h3>
+                <p>{recommendation?.explanation ?? "NEXORA is checking the latest evidence in your knowledge map."}</p>
+                <div className="focus-meter"><span style={{ width: `${recommendation?.mastery ?? 0}%` }} /></div>
+                <div className="focus-meter-label"><span>{recommendation?.concept ?? "Recommended focus"}</span><strong>{recommendation?.mastery == null ? "NEW" : `${recommendation.mastery}%`}</strong></div>
+                <button className="focus-button" disabled={!recommendation} onClick={() => recommendation && openStudyTopic("Mathematics", recommendation.concept)}>Work on this concept <ArrowRight size={16} /></button>
+                {recommendation?.source === "fallback" && <small className="recommendation-note">Rule-based recommendation while AI is unavailable.</small>}
               </div>
             </section>
             <div className="demo-disclaimer">Demo environment · Student name, activity and performance figures are fictional sample data. Live learning assessments use the NEXORA learning engine.</div>
@@ -284,10 +323,10 @@ export default function Home() {
           <div className="concept-page">
             <div className="page-intro"><span className="section-kicker">MATHEMATICS / LINEAR EQUATIONS</span><h1>{selectedConcept.label}.</h1><p>{selectedConcept.description}</p></div>
             <div className="concept-detail-grid">
-              <section className="concept-detail-main"><span className="section-kicker">YOUR UNDERSTANDING</span><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "NOT ASSESSED" : "% MASTERY · SAMPLE"}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
+              <section className="concept-detail-main"><span className="section-kicker">YOUR UNDERSTANDING</span><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "NOT ASSESSED" : `% MASTERY · ${progressOverrides[selectedConcept.id] ? "YOUR PRACTICE" : "SAMPLE"}`}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
               <aside className="concept-detail-side"><span className="section-kicker">EVIDENCE</span><strong>{selectedConcept.evidenceCount}</strong><span>Sample evidence items</span><div className={"record-status " + selectedConcept.status.replaceAll("_","-")}>{selectedConcept.status.replaceAll("_"," ")}</div></aside>
             </div>
-            <div className="concept-related"><div><span className="section-kicker">CONNECTED CONCEPTS</span><h2>Explore the wider picture.</h2></div><div className="related-concept-list">{demoEdges.filter(edge => edge.source === selectedConcept.id || edge.target === selectedConcept.id).map(edge => { const relatedId = edge.source === selectedConcept.id ? edge.target : edge.source; const related = demoNodes.find(node => node.id === relatedId); return related ? <button key={related.id} onClick={() => openConcept(related.id)}>{related.label}<ArrowRight size={15}/></button> : null; })}</div></div>
+            <div className="concept-related"><div><span className="section-kicker">CONNECTED CONCEPTS</span><h2>Explore the wider picture.</h2></div><div className="related-concept-list">{demoEdges.filter(edge => edge.source === selectedConcept.id || edge.target === selectedConcept.id).map(edge => { const relatedId = edge.source === selectedConcept.id ? edge.target : edge.source; const related = liveNodes.find(node => node.id === relatedId); return related ? <button key={related.id} onClick={() => openConcept(related.id)}>{related.label}<ArrowRight size={15}/></button> : null; })}</div></div>
           </div>
         )}
 
@@ -298,8 +337,8 @@ export default function Home() {
               <h1>Knowledge is connected.</h1>
               <p>Choose a concept to inspect its mastery, evidence and next learning move. Related concepts stay highlighted as you explore.</p>
             </div>
-            <KnowledgeAtlas nodes={demoNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
-            <div className="demo-disclaimer">Sample learner data for the hackathon demonstration. Relationships represent the example mathematics learning pathway.</div>
+            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
+            <div className="demo-disclaimer">Practice scores update from your answers and persist in this browser. Unchanged nodes remain illustrative sample data; relationships show the example mathematics pathway.</div>
           </div>
         )}
 
@@ -412,7 +451,7 @@ export default function Home() {
 
         {section === "Learning studio" && (
           <LearningSuite
-            nodes={demoNodes}
+            nodes={liveNodes}
             edges={demoEdges}
             selectedConceptId={selectedConceptId}
             onSelectConcept={setSelectedConceptId}
