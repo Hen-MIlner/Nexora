@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateTutorReply } from "@/lib/ai/groq";
-import { buildNextSession, masteryLabel, clampScore } from "@/lib/learning/engine";
+import { DIAGNOSTIC_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
+import type { ChatMessage } from "@/lib/ai/types";
+import {
+  buildNextSession,
+  buildUnderstandingMap,
+  calculateEvaluationScore,
+  masteryLabel,
+} from "@/lib/learning/engine";
 import type {
+  LearningDimension,
+  LearningDimensionAssessment,
   LearningEvaluation,
   LearningQuestion,
   LearningSessionState,
 } from "@/lib/learning/types";
-import { DIAGNOSTIC_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
-import type { ChatMessage } from "@/lib/ai/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -20,6 +27,14 @@ function cleanText(value: unknown, max = 500): string | null {
   if (typeof value !== "string") return null;
   const text = value.trim();
   return text.length > 0 && text.length <= max ? text : null;
+}
+
+function cleanStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 5).flatMap((item) => {
+    const text = cleanText(item, 240);
+    return text ? [text] : [];
+  });
 }
 
 function parseModelJson(reply: string): Record<string, unknown> {
@@ -37,20 +52,62 @@ function parseQuestion(value: unknown): LearningQuestion {
   return { prompt, concept, questionType: "short_answer" };
 }
 
-function parseEvaluation(value: unknown): LearningEvaluation {
-  if (!isRecord(value)) throw new Error("The learning engine did not return an evaluation.");
-  const score = typeof value.score === "number" && Number.isFinite(value.score)
-    ? clampScore(value.score)
-    : null;
+const DIMENSIONS: LearningDimension[] = [
+  "conceptualUnderstanding",
+  "reasoning",
+  "accuracy",
+  "application",
+];
+
+function parseDimension(value: unknown, answer: string): LearningDimensionAssessment {
+  if (!isRecord(value) || typeof value.score !== "number" || !Number.isInteger(value.score) || value.score < 0 || value.score > 4) {
+    throw new Error("The learning engine returned an invalid rubric score.");
+  }
+
+  let evidence: string | null = null;
+  if (typeof value.evidence === "string") {
+    const quote = cleanText(value.evidence, 500);
+    // Only keep evidence that appears verbatim in the submitted answer.
+    if (quote && answer.includes(quote)) evidence = quote;
+  }
+
+  return { score: value.score, evidence };
+}
+
+function parseEvaluation(value: unknown, answer: string): LearningEvaluation {
+  if (!isRecord(value) || !isRecord(value.dimensions)) {
+    throw new Error("The learning engine did not return a rubric evaluation.");
+  }
+
+  const dimensions = Object.fromEntries(
+    DIMENSIONS.map((key) => [key, parseDimension(value.dimensions?.[key], answer)]),
+  ) as Record<LearningDimension, LearningDimensionAssessment>;
   const feedback = cleanText(value.feedback, 1200);
   const nextStep = cleanText(value.nextStep, 500);
-  const misconception = value.misconception === null
-    ? null
-    : cleanText(value.misconception, 500);
-  if (score === null || !feedback || !nextStep) {
-    throw new Error("The learning engine returned an incomplete evaluation.");
-  }
-  return { score, feedback, misconception, nextStep };
+  const misconception = value.misconception === null ? null : cleanText(value.misconception, 500);
+  if (!feedback || !nextStep) throw new Error("The learning engine returned incomplete feedback.");
+
+  return {
+    score: calculateEvaluationScore(dimensions),
+    dimensions,
+    demonstratedPoints: cleanStringList(value.demonstratedPoints),
+    knowledgeGaps: cleanStringList(value.knowledgeGaps),
+    feedback,
+    misconception,
+    nextStep,
+  };
+}
+
+function isEvidenceRecord(value: unknown): boolean {
+  if (!isRecord(value) || !isRecord(value.evaluation)) return false;
+  const evaluation = value.evaluation;
+  return (
+    cleanText(value.concept, 160) !== null &&
+    typeof evaluation.score === "number" && Number.isFinite(evaluation.score) &&
+    Array.isArray(evaluation.demonstratedPoints) && evaluation.demonstratedPoints.every((item) => typeof item === "string") &&
+    Array.isArray(evaluation.knowledgeGaps) && evaluation.knowledgeGaps.every((item) => typeof item === "string") &&
+    (evaluation.misconception === null || typeof evaluation.misconception === "string")
+  );
 }
 
 function isSession(value: unknown): value is LearningSessionState {
@@ -63,7 +120,8 @@ function isSession(value: unknown): value is LearningSessionState {
     cleanText(value.question.concept, 160) !== null &&
     typeof value.attempts === "number" && Number.isInteger(value.attempts) && value.attempts >= 0 &&
     typeof value.mastery === "number" && Number.isFinite(value.mastery) &&
-    typeof value.evidenceCount === "number" && Number.isInteger(value.evidenceCount) && value.evidenceCount >= 0
+    typeof value.evidenceCount === "number" && Number.isInteger(value.evidenceCount) && value.evidenceCount >= 0 &&
+    Array.isArray(value.evidence) && value.evidence.length <= 100 && value.evidence.every(isEvidenceRecord)
   );
 }
 
@@ -97,11 +155,12 @@ export async function POST(request: NextRequest) {
       const explanation = cleanText(data.explanation, 800) ?? "Answer in your own words. It is fine if you are unsure.";
       const nextAction = cleanText(data.nextAction, 300) ?? "Nexora will use your answer to choose what to teach next.";
       const session: LearningSessionState = {
-        subject, topic, stage: "diagnostic", question, attempts: 0, mastery: 0, evidenceCount: 0,
+        subject, topic, stage: "diagnostic", question, attempts: 0, mastery: 0, evidenceCount: 0, evidence: [],
       };
       return NextResponse.json({
         stage: "diagnostic", question, explanation, evaluation: null,
         mastery: 0, evidenceCount: 0, masteryLabel: "starting", nextAction, session,
+        understandingMap: buildUnderstandingMap(topic, []),
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
@@ -119,17 +178,18 @@ export async function POST(request: NextRequest) {
           `Question: ${session.question.prompt}`,
           `Concept being checked: ${session.question.concept}`,
           `Student answer: ${answer}`,
-          "Evaluate this answer and generate the next application question.",
+          "Evaluate this answer using the four-dimension rubric and generate the next application question.",
         ].join("\n"),
       }];
       const raw = await generateTutorReply(messages, RESPONSE_PROMPT);
       const data = parseModelJson(raw.reply);
-      const evaluation = parseEvaluation(data.evaluation);
+      const evaluation = parseEvaluation(data.evaluation, answer);
       const question = parseQuestion(data.question);
       const explanation = cleanText(data.explanation, 1500) ?? evaluation.feedback;
       const nextAction = cleanText(data.nextAction, 300) ?? evaluation.nextStep;
       const nextSession = buildNextSession(session, evaluation);
       nextSession.question = question;
+      const understandingMap = buildUnderstandingMap(session.topic, nextSession.evidence);
       return NextResponse.json({
         stage: "practice",
         question,
@@ -140,6 +200,7 @@ export async function POST(request: NextRequest) {
         masteryLabel: masteryLabel(nextSession.mastery),
         nextAction,
         session: nextSession,
+        understandingMap,
       }, { headers: { "Cache-Control": "no-store" } });
     }
 

@@ -15,15 +15,24 @@ Return only valid JSON with this exact shape:
 Use age-appropriate language. Do not include markdown fences.`;
 
 export const RESPONSE_PROMPT = `You are Nexora's Understanding Engine for secondary-school students.
-Evaluate the student's reasoning, not just whether the final answer is correct.
-Be direct, supportive and specific. Identify the underlying misconception when one is evident.
-Give a concise explanation that helps the student understand the idea, then create ONE new
-question that checks whether the student can apply it. Do not simply repeat the same question.
+Evaluate the student's demonstrated understanding and reasoning, not just whether the final answer is correct.
+Use this four-level rubric for EACH dimension: 0 = no evidence, 1 = minimal evidence, 2 = partial understanding, 3 = mostly correct understanding, 4 = clear and transferable understanding.
+Do not award a high score based only on a correct final answer when the reasoning is missing.
+For every dimension, include one short exact, contiguous quote from the student's answer that supports the score. If no quote supports it, use null. Never invent or paraphrase a quote.
+Identify knowledge gaps and misconceptions only when the student's answer provides evidence for them. Do not manufacture a misconception just to fill the field.
+Give specific feedback, a concise explanation, and ONE new application question that does not simply repeat the original.
 Return only valid JSON with this exact shape:
 {
   "evaluation": {
-    "score": 0,
-    "feedback": "specific feedback on the student's reasoning",
+    "dimensions": {
+      "conceptualUnderstanding": { "score": 0, "evidence": null },
+      "reasoning": { "score": 0, "evidence": null },
+      "accuracy": { "score": 0, "evidence": null },
+      "application": { "score": 0, "evidence": null }
+    },
+    "demonstratedPoints": ["a specific thing the student demonstrated"],
+    "knowledgeGaps": ["a specific gap supported by the answer"],
+    "feedback": "specific feedback on the student's thinking",
     "misconception": null,
     "nextStep": "what the student should focus on next"
   },
@@ -35,5 +44,4 @@ Return only valid JSON with this exact shape:
   "explanation": "a clear explanation based on the student's answer",
   "nextAction": "a short instruction for the student"
 }
-The score must be an integer from 0 to 100 and reflect demonstrated understanding, not confidence.
-Use null for misconception if none is apparent. Use age-appropriate language. No markdown fences.`;
+Scores must be integers from 0 to 4. Keep all lists concise (maximum five items). Use null for misconception if none is clearly supported. Use age-appropriate language. No markdown fences.`;
