@@ -10,7 +10,7 @@ function parse(reply:string){const fence=String.fromCharCode(96).repeat(3);let c
 export async function POST(){
  try{
   const supabase=await createClient();const {data:auth,error:authError}=await supabase.auth.getClaims();
-  if(authError||typeof auth?.claims?.sub!=="string")return NextResponse.json({error:"Sign in to get a learning recommendation."},{status:401});
+  if(authError||typeof auth?.claims?.sub!=="string")return NextResponse.json({concept:"your first topic",topic:"",mastery:null,recommendation:"Start with a short diagnostic.",explanation:"Choose a topic and answer the first question to establish your starting point.",exercise:"Open Start learning, choose a subject and topic, then explain your thinking.",source:"fallback",guestMode:true},{headers:{"Cache-Control":"no-store"}});
   const {data,error}=await supabase.from("learning_progress").select("topic,concept,mastery_score,evidence_count").order("mastery_score",{ascending:true}).limit(20);
   if(error)throw error;const rows=(data??[]) as Row[];
   if(!rows.length)return NextResponse.json({concept:"your first topic",topic:"",mastery:null,recommendation:"Start with a short diagnostic.",explanation:"NEXORA has not recorded any practice evidence yet. Choose a topic and answer the first question to establish your starting point.",exercise:"Open Start learning, choose a subject and topic, then explain your thinking.",source:"fallback"},{headers:{"Cache-Control":"no-store"}});
@@ -23,5 +23,5 @@ export async function POST(){
    const parsed=parse(ai.reply);
    return NextResponse.json({...fallback,recommendation:clean(parsed.recommendation,120)??fallback.recommendation,explanation:clean(parsed.explanation,500)??fallback.explanation,exercise:clean(parsed.exercise,300)??fallback.exercise,source:"ai"},{headers:{"Cache-Control":"no-store"}});
   }catch(error){console.error("Recommendation generation failed:",error);return NextResponse.json(fallback,{headers:{"Cache-Control":"no-store"}});}
- }catch(error){console.error("Recommendation lookup failed:",error);return NextResponse.json({error:"NEXORA could not load a recommendation."},{status:503});}
+ }catch(error){console.warn("Using guest recommendation fallback:",error);return NextResponse.json({concept:"your first topic",topic:"",mastery:null,recommendation:"Start with a short diagnostic.",explanation:"Choose a topic and answer the first question to establish your starting point.",exercise:"Open Start learning, choose a subject and topic, then explain your thinking.",source:"fallback",guestMode:true},{headers:{"Cache-Control":"no-store"}});}
 }
