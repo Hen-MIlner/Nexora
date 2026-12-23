@@ -57,8 +57,9 @@ export default function KnowledgeAtlas({
 
   if (!selected) return null;
 
-  const pointFromEvent = (event: ReactPointerEvent<SVGSVGElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+  const pointFromEvent = (event: ReactPointerEvent<Element>) => {
+    const svg = event.currentTarget.tagName.toLowerCase() === "svg" ? event.currentTarget as SVGSVGElement : (event.currentTarget as SVGGElement).ownerSVGElement!;
+    const rect = svg.getBoundingClientRect();
     return { x: (event.clientX - rect.left) * WIDTH / rect.width, y: (event.clientY - rect.top) * HEIGHT / rect.height };
   };
   const beginPan = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -74,7 +75,7 @@ export default function KnowledgeAtlas({
   const beginNodeDrag = (event: ReactPointerEvent<SVGGElement>, id: string) => {
     if (event.button !== 0) return;
     event.stopPropagation();
-    const point = pointFromEvent(event as unknown as ReactPointerEvent<SVGSVGElement>);
+    const point = pointFromEvent(event);
     const origin = positions[id] ?? { x: nodes.find(n => n.id === id)!.x, y: nodes.find(n => n.id === id)!.y };
     gestureRef.current = { kind: "node", pointerId: event.pointerId, id, start: point, origin };
     draggedRef.current = false;
