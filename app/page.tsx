@@ -1,8 +1,6 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
   GraduationCap, Library, Loader2, RotateCcw, Send, Sparkles, Target,
@@ -29,6 +27,8 @@ type EngineResult = {
   nextAction: string;
   session: LearningSessionState;
   understandingMap: UnderstandingMap;
+  guestMode?: boolean;
+  savedAt?: string;
 };
 
 type Section = "Overview" | "My subjects" | "Subject workspace" | "Knowledge map" | "Concept page" | "Learning studio" | "Start learning" | "Progress" | "Library";
@@ -81,7 +81,6 @@ const demoEdges: AtlasEdge[] = [
 ];
 
 export default function Home() {
-  const router = useRouter();
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
@@ -98,8 +97,11 @@ export default function Home() {
       const response = await fetch("/api/progress", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load your saved progress.");
-      const records = (data.progress ?? []) as ProgressRecord[];
-      setRecentEvidence((data.evidence ?? []) as EvidenceRecord[]);
+      const guestData = data.guestMode
+        ? JSON.parse(window.localStorage.getItem("nexora-guest-progress") || "{}") as { progress?: ProgressRecord[]; evidence?: EvidenceRecord[] }
+        : null;
+      const records = (guestData?.progress ?? data.progress ?? []) as ProgressRecord[];
+      setRecentEvidence((guestData?.evidence ?? data.evidence ?? []) as EvidenceRecord[]);
       const mapped: Record<string, ProgressOverride> = {};
       const normalize = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       for (const record of records) {
@@ -129,13 +131,6 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function signOut() {
-    const supabase = createSupabaseBrowserClient();
-    await supabase.auth.signOut();
-    router.replace("/login");
-    router.refresh();
-  }
-
   async function callEngine(payload: Record<string, unknown>) {
     setBusy(true);
     setError("");
@@ -150,7 +145,42 @@ export default function Home() {
       const next = data as EngineResult;
       setResult(next);
       setSession(next.session);
-      if (payload.action === "respond") await refreshProgress();
+      if (payload.action === "respond") {
+        if (next.guestMode) {
+          const submittedSession = payload.session as LearningSessionState;
+          const submittedAnswer = String(payload.answer ?? "");
+          const timestamp = new Date().toISOString();
+          const stored = JSON.parse(window.localStorage.getItem("nexora-guest-progress") || "{}") as { progress?: ProgressRecord[]; evidence?: EvidenceRecord[] };
+          const oldProgress = stored.progress ?? [];
+          const oldEvidence = stored.evidence ?? [];
+          const concept = submittedSession.question.concept;
+          const progressRecord: ProgressRecord = {
+            topic: submittedSession.topic,
+            concept,
+            mastery_score: next.mastery,
+            evidence_count: next.evidenceCount,
+            last_evidence_at: timestamp,
+            subject: submittedSession.subject,
+            next_step: next.nextAction,
+          };
+          const evidenceRecord: EvidenceRecord = {
+            id: `${Date.now()}`,
+            subject: submittedSession.subject,
+            topic: submittedSession.topic,
+            concept,
+            question: submittedSession.question.prompt,
+            answer: submittedAnswer,
+            score: next.evaluation?.score ?? next.mastery,
+            feedback: next.evaluation?.feedback ?? "Answer assessed.",
+            next_step: next.evaluation?.nextStep ?? next.nextAction,
+            created_at: timestamp,
+          };
+          const progress = [...oldProgress.filter(item => !(item.topic === progressRecord.topic && item.concept === progressRecord.concept)), progressRecord];
+          const evidence = [evidenceRecord, ...oldEvidence].slice(0, 40);
+          window.localStorage.setItem("nexora-guest-progress", JSON.stringify({ progress, evidence }));
+        }
+        await refreshProgress();
+      }
       setAnswer("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -247,12 +277,12 @@ export default function Home() {
           })}
         </nav>
         <div className="sidebar-note"><div className="sidebar-note-icon"><Sparkles size={16}/></div><strong>Learn with understanding.</strong><p>NEXORA connects what you know with what to learn next.</p></div>
-        <div className="sidebar-profile"><div className="profile-avatar">S</div><div><strong>Student account</strong><span>Private learning record</span></div></div>
+        <div className="sidebar-profile"><div className="profile-avatar">S</div><div><strong>Guest workspace</strong><span>Progress saved in this browser</span></div></div>
       </aside>
       <div className="nexora-main">
         <header className="nexora-topbar">
           <div className="crumb"><span>WORKSPACE</span><ChevronRight size={13}/><strong>{section === "Subject workspace" ? selectedSubject : section === "Concept page" ? selectedConcept.label : section}</strong></div>
-          <div className="topbar-actions"><span className="demo-environment"><i/> STUDENT WORKSPACE</span><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button><button className="signout-button" onClick={() => void signOut()}>Sign out</button></div>
+          <div className="topbar-actions"><span className="demo-environment"><i/> STUDENT WORKSPACE</span><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button></div>
         </header>
       <main className="app-content">
         {section === "Overview" && (
