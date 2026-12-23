@@ -692,3 +692,85 @@ html,body{background:var(--bg);color:var(--ink)}
 .nexora-shell .ls-shell .ls-concept-layout,.nexora-shell .ls-shell .ls-explain-layout,.nexora-shell .ls-shell .ls-timeline{grid-template-columns:1fr}.nexora-shell .ls-shell .ls-mission{grid-template-columns:34px minmax(0,1fr)}.nexora-shell .ls-shell .ls-mission>.ls-button{grid-column:2;justify-self:start}
 }
 @media(max-width:380px){.nexora-shell .nexora-nav button{font-size:7px}.nexora-shell .app-content{padding-left:10px;padding-right:10px}}
+
+
+/* Structural correction: restore the desktop workspace rail and give the atlas a real layout. */
+@media(min-width:681px){
+  .nexora-shell>.nexora-sidebar{display:flex;position:fixed;inset:0 auto 0 0;width:246px;height:100dvh;z-index:70;flex-direction:column;overflow-y:auto;padding:26px 16px 18px;background:var(--nx-surface);border-right:1px solid var(--nx-line);border-top:0}
+  .nexora-shell>.nexora-main{margin-left:246px;min-width:0}
+  .nexora-shell .nexora-brand{display:flex;align-items:center;margin-bottom:0;color:var(--nx-text)}
+  .nexora-shell .nav-caption{display:block;margin:42px 12px 13px;color:var(--nx-muted)}
+  .nexora-shell .sidebar-note{display:block;margin-top:auto;background:var(--nx-surface-2);border-color:var(--nx-line);color:var(--nx-text)}
+  .nexora-shell .sidebar-note strong{color:var(--nx-text)}
+  .nexora-shell .sidebar-note p{color:var(--nx-muted)}
+  .nexora-shell .sidebar-profile{display:flex;border-color:var(--nx-line)}
+  .nexora-shell .sidebar-profile strong{color:var(--nx-text)}
+  .nexora-shell .sidebar-profile span{color:var(--nx-muted)}
+  .nexora-shell .atlas-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:stretch;gap:0}
+  .nexora-shell .atlas-canvas-wrap{min-width:0;border-right:1px solid var(--nx-line)}
+  .nexora-shell .atlas-inspector{width:auto;min-width:0;border-top:0}
+  .nexora-shell .atlas-canvas{overflow:hidden}
+  .nexora-shell .atlas-canvas svg{width:100%;max-width:none;height:auto;min-width:0}
+}
+.nexora-shell .atlas-module{overflow:hidden}
+.nexora-shell .atlas-module-head{padding:25px 26px 20px}
+.nexora-shell .atlas-module-head h2{font-size:24px;letter-spacing:-.8px}
+.nexora-shell .atlas-module-head p{font-size:12px;max-width:620px}
+.nexora-shell .atlas-canvas-topline{height:48px;padding:0 20px;color:var(--nx-muted);border-color:var(--nx-line)}
+.nexora-shell .atlas-canvas{padding:10px;background-color:var(--nx-surface-2);min-height:360px;touch-action:pan-y}
+.nexora-shell .atlas-canvas svg{display:block;width:100%;height:auto;min-width:0;overflow:visible;user-select:none}
+.nexora-shell .atlas-edge{fill:none;stroke:#555d68;stroke-width:2.5;stroke-dasharray:none;opacity:.8}
+.nexora-shell .atlas-edge-active{stroke:var(--nx-accent);stroke-width:4;opacity:1}
+.nexora-shell .atlas-edge-label{font-size:11px;fill:var(--nx-muted);stroke:var(--nx-surface-2);stroke-width:5px}
+.nexora-shell .atlas-node{cursor:grab;outline:none;transition:opacity .18s ease}
+.nexora-shell .atlas-node:active{cursor:grabbing}
+.nexora-shell .atlas-node.is-dimmed{opacity:.42}
+.nexora-shell .atlas-card{fill:#20242b;stroke:#3d444e;stroke-width:1.5;rx:8;transition:fill .18s,stroke .18s}
+.nexora-shell .atlas-node.status-secure .atlas-card{stroke:#4e8d69}
+.nexora-shell .atlas-node.status-developing .atlas-card{stroke:#b28a3b}
+.nexora-shell .atlas-node.status-needs_attention .atlas-card{stroke:#bd704c}
+.nexora-shell .atlas-node.status-not_assessed .atlas-card{stroke:#69717d;stroke-dasharray:5 4}
+.nexora-shell .atlas-node.is-selected .atlas-card{fill:#303039;stroke:var(--nx-accent);stroke-width:3}
+.nexora-shell .atlas-node:focus-visible .atlas-card{stroke:var(--nx-orange);stroke-width:3}
+.nexora-shell .atlas-card-accent{rx:2}
+.nexora-shell .atlas-card-title{font:750 15px Manrope,sans-serif;fill:#f5f2e9;pointer-events:none}
+.nexora-shell .atlas-card-status{font:650 10px 'DM Sans',sans-serif;fill:#b9bec6;pointer-events:none}
+.nexora-shell .atlas-card-score{font:800 11px 'DM Sans',sans-serif;fill:var(--nx-accent);pointer-events:none}
+.nexora-shell .atlas-card-track{fill:#414751}
+.nexora-shell .atlas-card-progress{fill:var(--nx-accent)}
+.nexora-shell .atlas-zoom-controls{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:5px;padding:5px;background:#171a20;border:1px solid #424852;border-radius:7px}
+.nexora-shell .atlas-zoom-controls button{min-width:30px;height:30px;border:1px solid #424852;background:#242830;color:#f4f1e8;border-radius:4px;font-weight:700}
+.nexora-shell .atlas-zoom-controls span{min-width:43px;text-align:center;color:#c5c9d0;font-size:10px}
+.nexora-shell .atlas-inspector{padding:24px;background:var(--nx-surface)}
+.nexora-shell .inspector-index{color:var(--nx-orange);font-size:12px;font-weight:800;letter-spacing:1px}
+.nexora-shell .atlas-inspector h3{font-size:26px;line-height:1.12}
+.nexora-shell .inspector-description{font-size:13px;line-height:1.7}
+.nexora-shell .inspector-mastery,.nexora-shell .inspector-evidence,.nexora-shell .inspector-next{border-top:1px solid var(--nx-line);padding-top:16px;margin-top:16px}
+.nexora-shell .inspector-meter{height:7px;background:var(--nx-surface-2);border-radius:99px;overflow:hidden}
+.nexora-shell .inspector-meter span{display:block;height:100%;background:var(--nx-accent);border-radius:99px}
+@media(max-width:900px) and (min-width:681px){
+ .nexora-shell>.nexora-sidebar{width:214px}
+ .nexora-shell>.nexora-main{margin-left:214px}
+ .nexora-shell .atlas-layout{grid-template-columns:minmax(0,1fr) 260px}
+ .nexora-shell .atlas-module-head{padding:20px}
+}
+@media(max-width:680px){
+ .nexora-shell>.nexora-sidebar{display:flex;position:fixed;inset:auto 0 0;z-index:90;width:100%;height:auto;max-height:86px;flex-direction:column;padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:var(--nx-surface);border:0;border-top:1px solid var(--nx-line);box-shadow:0 -10px 30px rgba(0,0,0,.24)}
+ .nexora-shell>.nexora-sidebar .nexora-brand,.nexora-shell>.nexora-sidebar .nav-caption,.nexora-shell>.nexora-sidebar .sidebar-note,.nexora-shell>.nexora-sidebar .sidebar-profile{display:none}
+ .nexora-shell>.nexora-sidebar .nexora-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;gap:1px;margin:0}
+ .nexora-shell>.nexora-sidebar .nexora-nav button{display:flex;min-width:0;min-height:52px;padding:5px 1px;flex-direction:column;justify-content:center;align-items:center;gap:4px;border:0;font-size:8px;line-height:1.1;white-space:normal;color:var(--nx-muted)}
+ .nexora-shell>.nexora-sidebar .nexora-nav button svg{display:block;width:17px;height:17px}
+ .nexora-shell>.nexora-sidebar .nexora-nav button.selected{border-top:2px solid var(--nx-accent);background:var(--nx-surface-2);color:var(--nx-text)}
+ .nexora-shell>.nexora-main{margin:0;min-width:0}
+ .nexora-shell .atlas-layout{display:flex;flex-direction:column;gap:0}
+ .nexora-shell .atlas-canvas-wrap,.nexora-shell .atlas-inspector{width:100%;min-width:0}
+ .nexora-shell .atlas-canvas{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y}
+ .nexora-shell .atlas-canvas svg{width:760px;max-width:none;height:auto}
+ .nexora-shell .atlas-inspector{border-top:1px solid var(--nx-line)}
+ .nexora-shell .atlas-module-head{padding:18px}
+ .nexora-shell .atlas-module-head h2{font-size:21px}
+ .nexora-shell .atlas-canvas-topline{padding:0 12px}
+ .nexora-shell .atlas-canvas-hint{font-size:8px}
+ .nexora-shell .atlas-zoom-controls{right:8px;bottom:8px}
+ .nexora-shell .atlas-inspector{padding:18px}
+}
