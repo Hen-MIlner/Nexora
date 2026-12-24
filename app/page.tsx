@@ -290,13 +290,13 @@ export default function Home() {
             <section className="overview-hero">
               <div>
                 <div className="section-kicker">YOUR LEARNING COMMAND CENTRE <span className="demo-stamp">HACKATHON DEMO</span></div>
-                <h1 className="greeting-title">Welcome back<span className="greeting-period">.</span></h1>
+                <h1 className="greeting-title">Hi Alex<span className="greeting-period">.</span></h1>
                 <h2 className="greeting-subtitle">Your learning, in full view.</h2>
                 <p>See what is clicking, what needs work, and exactly where to go next. Your knowledge map connects every concept.</p>
               </div>
               <div className="hero-score">
                 <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>{overallMastery}<span>%</span></strong></div>
-                <div><span>YOUR SAVED MASTERY</span><strong>Evidence-led learning</strong><small>{progressLoading ? "Loading your account record" : `${progressRecords.length} concepts with saved evidence`}</small></div>
+                <div><span>OVERALL MASTERY</span><strong>Evidence-led learning</strong><small>{progressLoading ? "Loading your account record" : `${progressRecords.length} concepts with saved evidence`}</small></div>
               </div>
             </section>
 
@@ -503,7 +503,7 @@ export default function Home() {
 
         {section === "Progress" && (
           <div className="record-page">
-            <div className="page-intro"><span className="section-kicker">YOUR SAVED EVIDENCE</span><h1>Progress with proof.</h1><p>Every assessment saved to your account, with the feedback and next step that came from it.</p></div>
+            <div className="page-intro"><span className="section-kicker">YOUR SAVED EVIDENCE</span><h1>Progress with proof.</h1><p>Your assessments, feedback and next steps, all in one place.</p></div>
             <div className="record-summary">
               <div><span>CONCEPTS ASSESSED</span><strong>{progressRecords.length.toString().padStart(2, "0")}</strong><small>With saved practice evidence</small></div>
               <div><span>SECURE CONCEPTS</span><strong>{progressRecords.filter(record => Number(record.mastery_score) >= 70).length.toString().padStart(2, "0")}</strong><small>Based on saved mastery scores</small></div>
