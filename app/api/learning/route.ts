@@ -4,6 +4,7 @@ import { createClient as createSupabaseServerClient } from "@/lib/supabase/serve
 import { generateTutorReply } from "@/lib/ai/groq";
 import { DIAGNOSTIC_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
 import type { ChatMessage } from "@/lib/ai/types";
+import { conceptGuidance } from "@/lib/learning/concepts";
 import {
   buildNextSession,
   buildUnderstandingMap,
@@ -162,7 +163,7 @@ export async function POST(request: NextRequest) {
 
       const messages: ChatMessage[] = [{
         role: "user",
-        content: `Subject: ${subject}\nTopic: ${topic}\nCreate the first diagnostic question.`,
+        content: `Subject: ${subject}\nTopic: ${topic}\nCreate the first diagnostic question.${conceptGuidance(subject)}`,
       }];
       const raw = await generateTutorReply(messages, DIAGNOSTIC_PROMPT);
       const data = parseModelJson(raw.reply);
@@ -193,7 +194,7 @@ export async function POST(request: NextRequest) {
           `Question: ${session.question.prompt}`,
           `Concept being checked: ${session.question.concept}`,
           `Student answer: ${answer}`,
-          "Evaluate this answer using the four-dimension rubric and generate the next application question.",
+          "Evaluate this answer using the four-dimension rubric and generate the next application question." + conceptGuidance(session.subject),
         ].join("\n"),
       }];
       const raw = await generateTutorReply(messages, RESPONSE_PROMPT);

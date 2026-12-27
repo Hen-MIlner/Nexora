@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 import LearningSuite from "@/components/learning-suite";
+import { updateMastery } from "@/lib/learning/engine";
+import { isMathsSubject } from "@/lib/learning/concepts";
 import type {
   LearningDimension,
   LearningEvaluation,
@@ -35,7 +37,7 @@ type Section = "Overview" | "My subjects" | "Subject workspace" | "Knowledge map
 type ProgressOverride = { mastery: number; evidenceCount: number; nextStep: string };
 type ProgressRecord = { topic:string; concept:string; mastery_score:number; evidence_count:number; last_evidence_at:string; subject:string; next_step:string };
 type EvidenceRecord = { id:string; subject:string; topic:string; concept:string; question:string; answer:string; score:number; feedback:string; next_step:string; created_at:string };
-type Recommendation = { concept: string; topic?: string; subject?: string; mastery: number | null; recommendation: string; explanation: string; exercise: string; source: "ai" | "fallback" };
+type Recommendation = { concept: string; topic?: string; subject?: string; mastery: number | null; recommendation: string; explanation: string; exercise: string; source: "ai" | "fallback"; guestMode?: boolean };
 
 const nav: { label: Section; icon: typeof BrainCircuit }[] = [
   { label: "Overview", icon: GraduationCap },
@@ -105,6 +107,8 @@ export default function Home() {
       const mapped: Record<string, ProgressOverride> = {};
       const normalize = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       for (const record of records) {
+        // The map is a maths map. "Learning" is the progress API's value for an unknown subject.
+        if (!isMathsSubject(record.subject) && record.subject !== "Learning") continue;
         const node = demoNodes.find(item => normalize(item.label) === normalize(record.concept));
         if (node) mapped[node.id] = { mastery:Number(record.mastery_score), evidenceCount:Number(record.evidence_count), nextStep:record.next_step };
       }
@@ -154,11 +158,15 @@ export default function Home() {
           const oldProgress = stored.progress ?? [];
           const oldEvidence = stored.evidence ?? [];
           const concept = submittedSession.question.concept;
+          // Score this concept on its own history; next.mastery covers the whole session.
+          const previous = oldProgress.find(item => item.topic === submittedSession.topic && item.concept === concept);
+          const conceptCount = Number(previous?.evidence_count ?? 0) + 1;
+          const score = next.evaluation?.score ?? next.mastery;
           const progressRecord: ProgressRecord = {
             topic: submittedSession.topic,
             concept,
-            mastery_score: next.mastery,
-            evidence_count: next.evidenceCount,
+            mastery_score: updateMastery(Number(previous?.mastery_score ?? 0), score, conceptCount),
+            evidence_count: conceptCount,
             last_evidence_at: timestamp,
             subject: submittedSession.subject,
             next_step: next.nextAction,
@@ -170,7 +178,7 @@ export default function Home() {
             concept,
             question: submittedSession.question.prompt,
             answer: submittedAnswer,
-            score: next.evaluation?.score ?? next.mastery,
+            score,
             feedback: next.evaluation?.feedback ?? "Answer assessed.",
             next_step: next.evaluation?.nextStep ?? next.nextAction,
             created_at: timestamp,
@@ -248,14 +256,14 @@ export default function Home() {
     let cancelled = false;
     async function refreshRecommendation() {
       try {
-        const response = await fetch("/api/recommendation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nodes: liveNodes.map(({ id, label, mastery, status, evidenceCount }) => ({ id, label, mastery, status, evidenceCount })) }) });
+        const response = await fetch("/api/recommendation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ progress: progressRecords }) });
         const data = await response.json() as Recommendation;
         if (response.ok && !cancelled) setRecommendation(data);
       } catch { if (!cancelled) setRecommendation(null); }
     }
     void refreshRecommendation();
     return () => { cancelled = true; };
-  }, [liveNodes]);
+  }, [progressRecords]);
 
   const subjectTopics: Record<string, string[]> = {
     Mathematics: ["Linear equations", "Variables and expressions", "Inverse operations", "Distributive property"],
@@ -336,7 +344,7 @@ export default function Home() {
                 <div className="focus-meter"><span style={{ width: `${recommendation?.mastery ?? 0}%` }} /></div>
                 <div className="focus-meter-label"><span>{recommendation?.concept ?? "Recommended focus"}</span><strong>{recommendation?.mastery == null ? "NEW" : `${recommendation.mastery}%`}</strong></div>
                 <button className="focus-button" disabled={!recommendation} onClick={() => { if (!recommendation) return; if (recommendation.topic) openStudyTopic(recommendation.subject ?? "Learning", recommendation.topic); else setSection("Start learning"); }}>Work on this concept <ArrowRight size={16} /></button>
-                {recommendation?.source === "fallback" && <small className="recommendation-note">Rule-based recommendation while AI is unavailable.</small>}
+                {recommendation?.source === "fallback" && <small className="recommendation-note">{recommendation.guestMode ? "Based on practice saved in this browser." : "Rule-based recommendation while AI is unavailable."}</small>}
               </div>
             </section>
             <div className="demo-disclaimer">Demo environment · Student name, activity and performance figures are fictional sample data. Live learning assessments use the NEXORA learning engine.</div>
