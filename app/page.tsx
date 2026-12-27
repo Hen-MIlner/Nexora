@@ -86,7 +86,7 @@ export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [progressOverrides, setProgressOverrides] = useState<Record<string, ProgressOverride>>({});
   const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([]);
   const [recentEvidence, setRecentEvidence] = useState<EvidenceRecord[]>([]);
@@ -275,9 +275,8 @@ export default function Home() {
     <div className="nexora-shell" data-theme={theme}>
       <aside className="nexora-sidebar">
         <button className="nexora-brand" onClick={() => setSection("Overview")} aria-label="NEXORA overview">
-          <span className="brand-symbol"><BrainCircuit size={19} /></span><span>NEXORA</span><span className="brand-tag">LEARNING</span>
+          <span className="brand-symbol"><BrainCircuit size={19} /></span><span>Nexora</span>
         </button>
-        <div className="nav-caption">WORKSPACE</div>
         <nav className="nexora-nav" aria-label="Main navigation">
           {nav.map(({ label, icon: Icon }) => {
             const selected = section === label || (label === "My subjects" && section === "Subject workspace") || (label === "Knowledge map" && section === "Concept page");
@@ -289,80 +288,56 @@ export default function Home() {
       </aside>
       <div className="nexora-main">
         <header className="nexora-topbar">
-          <div className="crumb"><span>WORKSPACE</span><ChevronRight size={13}/><strong>{section === "Subject workspace" ? selectedSubject : section === "Concept page" ? selectedConcept.label : section}</strong></div>
-          <div className="topbar-actions"><span className="demo-environment"><i/> STUDENT WORKSPACE</span><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button></div>
+          <div className="crumb"><span className="crumb-brand">Nexora</span><strong>{section === "Subject workspace" ? selectedSubject : section === "Concept page" ? selectedConcept.label : section}</strong></div>
+          <div className="topbar-actions"><button className="theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>{theme === "light" ? <Moon size={16}/> : <Sun size={16}/>}<span>{theme === "light" ? "Dark mode" : "Light mode"}</span></button></div>
         </header>
       <main className="app-content">
         {section === "Overview" && (
           <div className="overview-page">
-            <section className="overview-hero">
-              <div>
-                <div className="section-kicker">YOUR LEARNING COMMAND CENTRE <span className="demo-stamp">HACKATHON DEMO</span></div>
-                <h1 className="greeting-title">Welcome back<span className="greeting-period">.</span></h1>
-                <h2 className="greeting-subtitle">Your learning, in full view.</h2>
-                <p>See what is clicking, what needs work, and exactly where to go next. Your knowledge map connects every concept.</p>
+            <section className="next-card">
+              <div className="next-copy">
+                <p className="next-lead">Your next step</p>
+                <h1><mark>{recommendation?.recommendation ?? "Finding your next step."}</mark></h1>
+                <p>{recommendation?.explanation ?? "Nexora is checking your latest practice."}</p>
+                <button className="focus-button" disabled={!recommendation} onClick={() => { if (!recommendation) return; if (recommendation.topic) openStudyTopic(recommendation.subject ?? "Learning", recommendation.topic); else setSection("Start learning"); }}>{recommendation?.topic ? "Practise this concept" : "Start a session"} <ArrowRight size={17} /></button>
+                {recommendation?.source === "fallback" && <small className="recommendation-note">{recommendation.guestMode ? "Based on practice saved in this browser." : "Rule-based suggestion while AI is unavailable."}</small>}
               </div>
-              <div className="hero-score">
-                <div className="hero-score-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" className="ring-track" /><circle cx="60" cy="60" r="49" className="ring-progress" /></svg><strong>{overallMastery}<span>%</span></strong></div>
-                <div><span>YOUR SAVED MASTERY</span><strong>Evidence-led learning</strong><small>{progressLoading ? "Loading your account record" : `${progressRecords.length} concepts with saved evidence`}</small></div>
-              </div>
-            </section>
-
-            <section className="metric-ribbon" aria-label="Sample learner metrics">
-              <div><strong>{liveNodes.length.toString().padStart(2, "0")}</strong><span>Concepts mapped</span></div>
-              <div><strong>{secureCount.toString().padStart(2, "0")}</strong><span>Secure concepts</span></div>
-              <div><strong>{attentionCount.toString().padStart(2, "0")}</strong><span>Need attention</span></div>
-              <div><strong>{liveNodes.reduce((sum, node) => sum + node.evidenceCount, 0).toString().padStart(2, "0")}</strong><span>Evidence records</span></div>
-              <div className="ribbon-note"><span className="ribbon-pulse" /> Illustrative data for the hackathon demo</div>
-            </section>
-
-            <section className="subject-launcher">
-              <div className="subject-launcher-heading"><span className="section-kicker">PICK UP WHERE YOU LEFT OFF</span><strong>YOUR SUBJECTS</strong></div>
-              <button className="subject-tile subject-maths" onClick={() => openSubject("Mathematics")}><span>01 / MATHEMATICS</span><strong>Linear equations</strong><small>Open subject workspace</small><ArrowRight size={20} /></button>
-              <button className="subject-tile subject-science" onClick={() => openSubject("Science")}><span>02 / SCIENCE</span><strong>Photosynthesis</strong><small>Open subject workspace</small><ArrowRight size={20} /></button>
-              <button className="subject-tile subject-english" onClick={() => openSubject("English")}><span>03 / ENGLISH</span><strong>Persuasive techniques</strong><small>Open subject workspace</small><ArrowRight size={20} /></button>
+              {recommendation?.exercise && <div className="recommendation-exercise"><strong>Try this</strong><p>{recommendation.exercise}</p>{recommendation.mastery != null && <><div className="focus-meter"><span style={{ width: `${recommendation.mastery}%` }} /></div><small>{recommendation.concept}: {Math.round(recommendation.mastery)}% mastery</small></>}</div>}
             </section>
 
             <div className="overview-section-heading">
-              <div><span className="section-kicker">01 / UNDERSTANDING GRAPH</span><h2>Your knowledge, connected.</h2></div>
-              <button className="text-action" onClick={() => setSection("Knowledge map")}>Explore full map <ArrowRight size={16} /></button>
+              <div><h2>How your ideas connect</h2><p>{secureCount} secure, {attentionCount} needing attention, out of {liveNodes.length} concepts. Includes sample data.</p></div>
+              <button className="text-action" onClick={() => setSection("Knowledge map")}>Open full map</button>
             </div>
-            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="A sample map showing how foundational ideas build towards more complex skills." demo initialSelectedId={selectedConceptId} onSelectConcept={setSelectedConceptId} onOpenConcept={openConcept} />
+            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Linear equations" subtitle="Select a concept to see where it stands." demo initialSelectedId={selectedConceptId} onSelectConcept={setSelectedConceptId} onOpenConcept={openConcept} />
 
             <section className="overview-lower">
-              <div className="activity-panel">
-                <div className="panel-heading"><div><span className="section-kicker">02 / LEARNING RHYTHM</span><h3>Activity over the week</h3></div><span className="chart-period">LAST 7 DAYS</span></div>
-                <div className="activity-total"><strong>{practiceEvidenceCount}</strong><span>practice evidence records <b>{practiceEvidenceCount > 0 ? "SAVED IN THIS BROWSER" : "NO PRACTICE YET"}</b></span></div>
-                <div className="activity-evidence-state"><div className="activity-evidence-mark"><Activity size={20} /></div><p>{practiceEvidenceCount > 0 ? "Your recorded practice is reflected in the concept mastery and evidence totals." : "Complete a learning session to create your first practice record. NEXORA will show evidence here instead of inventing study hours."}</p><small>Practice evidence is currently stored on this device only.</small></div>
+              <div className="subject-launcher">
+                <h2>Your subjects</h2>
+                {[["Mathematics","Linear equations"],["Science","Photosynthesis"],["English","Persuasive techniques"]].map(([name, example]) => <button className="subject-tile" key={name} onClick={() => openSubject(name)}><strong>{name}</strong><small>{example}</small><ChevronRight size={18} /></button>)}
               </div>
-              <div className="focus-panel">
-                <span className="section-kicker">03 / RECOMMENDED NEXT</span>
-                <div className="focus-index">FOCUS AREA 01</div>
-                <h3>{recommendation?.recommendation ?? "Finding your next learning move."}</h3>
-                <p>{recommendation?.explanation ?? "NEXORA is checking the latest evidence in your knowledge map."}</p>
-                {recommendation?.exercise && <div className="recommendation-exercise"><strong>TRY NEXT</strong><span>{recommendation.exercise}</span></div>}
-                <div className="focus-meter"><span style={{ width: `${recommendation?.mastery ?? 0}%` }} /></div>
-                <div className="focus-meter-label"><span>{recommendation?.concept ?? "Recommended focus"}</span><strong>{recommendation?.mastery == null ? "NEW" : `${recommendation.mastery}%`}</strong></div>
-                <button className="focus-button" disabled={!recommendation} onClick={() => { if (!recommendation) return; if (recommendation.topic) openStudyTopic(recommendation.subject ?? "Learning", recommendation.topic); else setSection("Start learning"); }}>Work on this concept <ArrowRight size={16} /></button>
-                {recommendation?.source === "fallback" && <small className="recommendation-note">{recommendation.guestMode ? "Based on practice saved in this browser." : "Rule-based recommendation while AI is unavailable."}</small>}
+              <div className="activity-panel">
+                <h2>Your practice</h2>
+                <div className="activity-total"><strong>{practiceEvidenceCount}</strong><span>answers assessed{progressRecords.length > 0 ? ` across ${progressRecords.length} concept${progressRecords.length === 1 ? "" : "s"}, ${overallMastery}% average mastery` : ""}</span></div>
+                <p>{progressLoading ? "Loading your practice." : practiceEvidenceCount > 0 ? "This is saved in this browser and shown on your map." : "Answer your first question and it will show up here."}</p>
               </div>
             </section>
-            <div className="demo-disclaimer">Demo environment · Student name, activity and performance figures are fictional sample data. Live learning assessments use the NEXORA learning engine.</div>
+            <div className="demo-disclaimer">Demo: map figures are sample data until you practise. Your answers are assessed by the Nexora learning engine.</div>
           </div>
         )}
 
         {section === "My subjects" && (
           <div className="subjects-page">
-            <div className="page-intro"><span className="section-kicker">YOUR LEARNING AREAS</span><h1>My subjects.</h1><p>Choose a subject to see its topics, connected concepts and next learning steps.</p></div>
-            <div className="subject-workspace-grid">{Object.entries(subjectTopics).map(([name, topics], index) => <button className="subject-workspace-card" key={name} onClick={() => openSubject(name)}><span className="subject-card-index">0{index + 1} / SUBJECT</span><strong>{name}</strong><span>{topics.length} example topics</span><i>Open workspace <ArrowRight size={15}/></i></button>)}</div>
+            <div className="page-intro"><h1>My subjects.</h1><p>Choose a subject to see its topics, connected concepts and next learning steps.</p></div>
+            <div className="subject-workspace-grid">{Object.entries(subjectTopics).map(([name, topics], index) => <button className="subject-workspace-card" key={name} onClick={() => openSubject(name)}><strong>{name}</strong><span>{topics.length} example topics</span><i>Open workspace <ArrowRight size={15}/></i></button>)}</div>
             <div className="demo-disclaimer">Subject and topic entries are illustrative demo content.</div>
           </div>
         )}
 
         {section === "Subject workspace" && (
           <div className="subject-workspace-page">
-            <div className="page-intro"><span className="section-kicker">SUBJECT WORKSPACE</span><h1>{selectedSubject}.</h1><p>Your topics and learning pathways, in one place.</p></div>
-            <div className="subject-workspace-heading"><div><span className="section-kicker">TOPICS</span><h2>Choose what to work on.</h2></div><button className="quiet-button" onClick={() => setSection("My subjects")}>All subjects <ArrowRight size={15}/></button></div>
+            <div className="page-intro"><h1>{selectedSubject}.</h1><p>Your topics and learning pathways, in one place.</p></div>
+            <div className="subject-workspace-heading"><div><h2>Choose what to work on.</h2></div><button className="quiet-button" onClick={() => setSection("My subjects")}>All subjects <ArrowRight size={15}/></button></div>
             <div className="topic-list">{(subjectTopics[selectedSubject] ?? []).map((item, index) => <div className="topic-row" key={item}><span>{String(index + 1).padStart(2,"0")}</span><strong>{item}</strong><button onClick={() => { setSubject(selectedSubject); setTopic(item); resetSession(); setSection("Start learning"); }}>Start learning <ArrowRight size={15}/></button></div>)}</div>
             {selectedSubject === "Mathematics" && <div className="subject-map-link"><div><strong>Linear equations knowledge map</strong><span>Explore the 8 connected sample concepts.</span></div><button onClick={() => setSection("Knowledge map")}>Open map <ArrowRight size={15}/></button></div>}
             <div className="demo-disclaimer">Topics and pathways are illustrative demo content, not a connected school curriculum.</div>
@@ -371,19 +346,19 @@ export default function Home() {
 
         {section === "Concept page" && (
           <div className="concept-page">
-            <div className="page-intro"><span className="section-kicker">MATHEMATICS / LINEAR EQUATIONS</span><h1>{selectedConcept.label}.</h1><p>{selectedConcept.description}</p></div>
+            <div className="page-intro"><h1>{selectedConcept.label}.</h1><p>{selectedConcept.description}</p></div>
             <div className="concept-detail-grid">
-              <section className="concept-detail-main"><span className="section-kicker">YOUR UNDERSTANDING</span><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "NOT ASSESSED" : `% MASTERY · ${progressOverrides[selectedConcept.id] ? "YOUR PRACTICE" : "SAMPLE"}`}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
-              <aside className="concept-detail-side"><span className="section-kicker">EVIDENCE</span><strong>{selectedConcept.evidenceCount}</strong><span>Sample evidence items</span><div className={"record-status " + selectedConcept.status.replaceAll("_","-")}>{selectedConcept.status.replaceAll("_"," ")}</div></aside>
+              <section className="concept-detail-main"><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "Not assessed" : `% mastery, ${progressOverrides[selectedConcept.id] ? "from your practice" : "sample"}`}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
+              <aside className="concept-detail-side"><strong>{selectedConcept.evidenceCount}</strong><span>Sample evidence items</span><div className={"record-status " + selectedConcept.status.replaceAll("_","-")}>{selectedConcept.status.replaceAll("_"," ")}</div></aside>
             </div>
-            <div className="concept-related"><div><span className="section-kicker">CONNECTED CONCEPTS</span><h2>Explore the wider picture.</h2></div><div className="related-concept-list">{demoEdges.filter(edge => edge.source === selectedConcept.id || edge.target === selectedConcept.id).map(edge => { const relatedId = edge.source === selectedConcept.id ? edge.target : edge.source; const related = liveNodes.find(node => node.id === relatedId); return related ? <button key={related.id} onClick={() => openConcept(related.id)}>{related.label}<ArrowRight size={15}/></button> : null; })}</div></div>
+            <div className="concept-related"><div><h2>Explore the wider picture.</h2></div><div className="related-concept-list">{demoEdges.filter(edge => edge.source === selectedConcept.id || edge.target === selectedConcept.id).map(edge => { const relatedId = edge.source === selectedConcept.id ? edge.target : edge.source; const related = liveNodes.find(node => node.id === relatedId); return related ? <button key={related.id} onClick={() => openConcept(related.id)}>{related.label}<ArrowRight size={15}/></button> : null; })}</div></div>
           </div>
         )}
 
         {section === "Knowledge map" && (
           <div className="atlas-page">
             <div className="page-intro">
-              <span className="section-kicker">EXPLORE UNDERSTANDING</span>
+              
               <h1>Knowledge is connected.</h1>
               <p>Choose a concept to inspect its mastery, evidence and next learning move. Related concepts stay highlighted as you explore.</p>
             </div>
@@ -396,7 +371,7 @@ export default function Home() {
           <div className="engine-page">
             <section className="engine-intro">
               <div>
-                <div className="eyebrow"><span /> START A LEARNING SESSION</div>
+                
                 <h1>Understand the topic.<br /><em>Build the skill.</em></h1>
                 <p className="intro-copy">Work through a topic, explain your thinking, and get feedback based on what your answers actually show.</p>
               </div>
@@ -410,7 +385,7 @@ export default function Home() {
             </section>
             <section className="engine-workspace">
               <div className="workspace-heading">
-                <div><div className="eyebrow">LEARNING SESSION</div><h2>{active ? "Your session is underway" : "Choose a subject and topic"}</h2></div>
+                <div><h2>{active ? "Your session is underway" : "Choose a subject and topic"}</h2></div>
                 {active && <button className="quiet-button" onClick={resetSession}><RotateCcw size={15} /> New session</button>}
               </div>
               {!session || !result ? (
@@ -424,7 +399,7 @@ export default function Home() {
                     <p className="form-hint">Your first question finds your starting point. You do not need to prepare.</p>
                   </form>
                   <div className="examples-panel">
-                    <div className="examples-title"><Sparkles size={16} /> TRY A TOPIC</div>
+                    <div className="examples-title"><Sparkles size={16} /> Try a topic</div>
                     <p>Pick an example or enter your own.</p>
                     {topicExamples.map(item => (
                       <button key={item.topic} onClick={() => { setSubject(item.subject); setTopic(item.topic); }}>
@@ -436,16 +411,16 @@ export default function Home() {
               ) : (
                 <div className="session-layout">
                   <div className="session-main">
-                    <div className="session-meta"><span>{session.subject}</span><ChevronRight size={13} /><strong>{session.topic}</strong><span className="stage-pill">{result.stage === "diagnostic" ? "STARTING POINT" : "PRACTICE"}</span></div>
+                    <div className="session-meta"><span>{session.subject}</span><ChevronRight size={13} /><strong>{session.topic}</strong><span className="stage-pill">{result.stage === "diagnostic" ? "Starting point" : "Practice"}</span></div>
                     <div className="question-block">
-                      <div className="question-label"><span className="question-number">{result.evidenceCount === 0 ? "01" : String(result.evidenceCount + 1).padStart(2, "0")}</span> YOUR NEXT QUESTION</div>
+                      <div className="question-label"><span className="question-number">{result.evidenceCount === 0 ? "01" : String(result.evidenceCount + 1).padStart(2, "0")}</span> Your next question</div>
                       <h3>{result.question.prompt}</h3>
                       <p className="question-help">Think it through and explain your reasoning. It is okay if you are unsure — that helps NEXORA work out what to teach next.</p>
                     </div>
-                    {result.explanation && <section className="explanation-card" aria-label="Concept explanation"><div className="explanation-heading"><Sparkles size={15} /> THE IDEA TO TAKE AWAY</div><p>{result.explanation}</p></section>}
+                    {result.explanation && <section className="explanation-card" aria-label="Concept explanation"><div className="explanation-heading"><Sparkles size={15} /> The idea to take away</div><p>{result.explanation}</p></section>}
                     {result.evaluation && (
                       <div className="feedback-card">
-                        <div className="feedback-title"><CheckCircle2 size={17} /> FEEDBACK ON YOUR LAST ANSWER</div>
+                        <div className="feedback-title"><CheckCircle2 size={17} /> Feedback on your last answer</div>
                         <p>{result.evaluation.feedback}</p>
                         <div className="rubric-grid" aria-label="Assessment rubric">
                           {(Object.entries(result.evaluation.dimensions) as [LearningDimension, { score: number; evidence: string | null }][]).map(([key, dimension]) => (
@@ -463,7 +438,7 @@ export default function Home() {
                       </div>
                     )}
                     <form className="answer-form" onSubmit={submitAnswer}>
-                      <label htmlFor="learning-answer">YOUR THINKING</label>
+                      <label htmlFor="learning-answer">Your thinking</label>
                       <textarea id="learning-answer" value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Write your answer here. Show how you worked it out..." rows={4} maxLength={3000} required disabled={busy} />
                       {error && <div className="engine-error"><X size={15} /> {error}</div>}
                       <div className="answer-actions"><span>{answer.length}/3000</span><button className="start-button" type="submit" disabled={!answer.trim() || busy}>{busy ? <><Loader2 className="spin" size={16} /> Checking your thinking</> : <>Submit answer <Send size={16} /></>}</button></div>
@@ -490,11 +465,11 @@ export default function Home() {
               {error && !active && <div className="engine-error start-error"><X size={15} /> {error}</div>}
             </section>
             <section className="method-strip">
-              <div className="method-title"><div className="eyebrow">HOW NEXORA WORKS</div><h2>A learning loop that adapts.</h2></div>
-              <div className="method-step"><span>01</span><strong>Diagnose</strong><p>Find your starting point.</p></div>
-              <div className="method-step"><span>02</span><strong>Explain</strong><p>Make the difficult parts clear.</p></div>
-              <div className="method-step"><span>03</span><strong>Challenge</strong><p>Apply the idea yourself.</p></div>
-              <div className="method-step"><span>04</span><strong>Adapt</strong><p>Choose what to work on next.</p></div>
+              <div className="method-title"><h2>A learning loop that adapts.</h2></div>
+              <div className="method-step"><strong>Diagnose</strong><p>Find your starting point.</p></div>
+              <div className="method-step"><strong>Explain</strong><p>Make the difficult parts clear.</p></div>
+              <div className="method-step"><strong>Challenge</strong><p>Apply the idea yourself.</p></div>
+              <div className="method-step"><strong>Adapt</strong><p>Choose what to work on next.</p></div>
             </section>
           </div>
         )}
@@ -511,23 +486,23 @@ export default function Home() {
 
         {section === "Progress" && (
           <div className="record-page">
-            <div className="page-intro"><span className="section-kicker">YOUR SAVED EVIDENCE</span><h1>Progress with proof.</h1><p>Every assessment saved to your account, with the feedback and next step that came from it.</p></div>
+            <div className="page-intro"><h1>Progress with proof.</h1><p>Every assessment you have saved, with the feedback and next step that came from it.</p></div>
             <div className="record-summary">
-              <div><span>CONCEPTS ASSESSED</span><strong>{progressRecords.length.toString().padStart(2, "0")}</strong><small>With saved practice evidence</small></div>
-              <div><span>SECURE CONCEPTS</span><strong>{progressRecords.filter(record => Number(record.mastery_score) >= 70).length.toString().padStart(2, "0")}</strong><small>Based on saved mastery scores</small></div>
-              <div><span>YOUR PRACTICE RECORDS</span><strong>{practiceEvidenceCount.toString().padStart(2, "0")}</strong><small>Saved to your account</small></div>
+              <div><span>Concepts assessed</span><strong>{progressRecords.length.toString().padStart(2, "0")}</strong><small>With saved practice evidence</small></div>
+              <div><span>Secure concepts</span><strong>{progressRecords.filter(record => Number(record.mastery_score) >= 70).length.toString().padStart(2, "0")}</strong><small>Based on saved mastery scores</small></div>
+              <div><span>Practice records</span><strong>{practiceEvidenceCount.toString().padStart(2, "0")}</strong><small>Answers assessed</small></div>
             </div>
             {progressError && <div className="engine-error"><X size={15}/> {progressError}</div>}
             {progressLoading ? <div className="record-empty">Loading your saved learning record…</div> : progressRecords.length === 0 ? <div className="record-empty"><strong>No learning evidence yet.</strong><p>Start a learning session, answer a question and NEXORA will save your assessment here.</p><button className="focus-button" onClick={() => setSection("Start learning")}>Start learning <ArrowRight size={16}/></button></div> : (
               <>
                 <div className="record-table">
-                  <div className="record-table-head"><span>CONCEPT</span><span>SUBJECT / TOPIC</span><span>MASTERY</span><span>EVIDENCE</span><span>LAST UPDATED</span></div>
+                  <div className="record-table-head"><span>Concept</span><span>Subject and topic</span><span>Mastery</span><span>Evidence</span><span>Last updated</span></div>
                   {progressRecords.map(record => <button className="record-table-row record-row-button" key={record.topic + record.concept} onClick={() => openStudyTopic(record.subject, record.topic)}>
                     <strong>{record.concept}</strong><span>{record.subject} · {record.topic}</span><b>{Math.round(Number(record.mastery_score))}%</b><span>{record.evidence_count} record{record.evidence_count === 1 ? "" : "s"}</span><span>{new Date(record.last_evidence_at).toLocaleDateString()}</span><ArrowRight size={16}/>
                   </button>)}
                 </div>
                 <section className="evidence-history">
-                  <div className="evidence-history-heading"><span className="section-kicker">RECENT ASSESSMENTS</span><strong>Your latest evidence.</strong></div>
+                  <div className="evidence-history-heading"><strong>Your latest evidence.</strong></div>
                   {recentEvidence.map(item => <article className="evidence-history-item" key={item.id}>
                     <div className="evidence-history-meta"><strong>{item.concept}</strong><span>{item.subject} · {item.topic}</span><b>{item.score}/100</b></div>
                     <p>{item.feedback}</p><small>{new Date(item.created_at).toLocaleString()} · Next: {item.next_step}</small>
@@ -540,8 +515,8 @@ export default function Home() {
 
         {section === "Library" && (
           <div className="library-page">
-            <div className="page-intro"><span className="section-kicker">LEARNING RESOURCES</span><h1>Build from good material.</h1><p>A sample library layout for the demo. These are example learning resources, not uploaded student files.</p></div>
-            <div className="library-feature"><div className="library-feature-mark"><BookOpen size={26} /></div><div><span className="section-kicker">FEATURED COLLECTION</span><h2>Algebra foundations</h2><p>Core ideas that support equations, expressions and mathematical modelling.</p></div><span className="library-count">04 RESOURCES</span></div>
+            <div className="page-intro"><h1>Build from good material.</h1><p>A sample library layout for the demo. These are example learning resources, not uploaded student files.</p></div>
+            <div className="library-feature"><div className="library-feature-mark"><BookOpen size={26} /></div><div><h2>Algebra foundations</h2><p>Core ideas that support equations, expressions and mathematical modelling.</p></div><span className="library-count">04 RESOURCES</span></div>
             <div className="library-list">
               {[["01","Variables and expressions","Mathematics · 8 min read","Concept guide","Mathematics","Variables"],["02","The balance model","Mathematics · Interactive explainer","Visual model","Mathematics","Equality"],["03","Inverse operations","Mathematics · 6 min read","Practice notes","Mathematics","Inverse operations"],["04","Expanding brackets","Mathematics · Worked examples","Worked examples","Mathematics","Distributive property"]].map(item => <button className="library-row" key={item[0]} onClick={() => { setSubject(item[4]); setTopic(item[5]); resetSession(); setSection("Start learning"); }}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[2]}</small></div><em>{item[3]}</em><ArrowRight size={16} /></button>)}
             </div>

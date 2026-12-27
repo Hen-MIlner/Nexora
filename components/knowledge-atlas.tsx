@@ -108,23 +108,23 @@ export default function KnowledgeAtlas({
   return (
     <section className="atlas-module">
       <div className="atlas-module-head">
-        <div><div className="section-kicker">CONCEPT RELATIONSHIPS</div><h2>{title}</h2><p>{subtitle}</p></div>
-        {demo && <span className="demo-stamp">SAMPLE LEARNER DATA</span>}
+        <div><h2>{title}</h2><p>{subtitle}</p></div>
+        {demo && <span className="demo-stamp">Sample data</span>}
       </div>
       <div className="atlas-layout">
         <div className="atlas-canvas-wrap">
           <div className="atlas-canvas-topline">
             <span><i className="atlas-live-dot" /> {nodes.length} concepts mapped</span>
-            <span className="atlas-canvas-hint">DRAG TO MOVE · SCROLL TO ZOOM</span>
+            <span className="atlas-canvas-hint">Drag to move, scroll to zoom</span>
           </div>
           <div className={`atlas-canvas ${isDragging ? "is-interacting" : ""}`}>
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="application" aria-label="Interactive knowledge map. Drag the background to pan, drag concepts to move them, and select a concept to inspect it."
               onPointerDown={beginPan} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer}
               onWheel={event => { event.preventDefault(); zoomBy(event.deltaY < 0 ? 0.08 : -0.08); }}>
               <defs>
-                <pattern id="atlas-grid" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#d9e1dc" /></pattern>
+                <pattern id="atlas-grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M 34 0 L 0 0 0 34" className="atlas-grid-line" /></pattern>
               </defs>
-              <rect width={WIDTH} height={HEIGHT} fill="url(#atlas-grid)" opacity=".7" />
+              <rect width={WIDTH} height={HEIGHT} fill="url(#atlas-grid)" />
               <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
                 {edges.map(edge => {
                   const from = positionedNodes.find(node => node.id === edge.source);
@@ -151,7 +151,7 @@ export default function KnowledgeAtlas({
                     <circle className="atlas-node-core" cx={node.x} cy={node.y} r={isSelected ? 19 : 15} />
                     <circle className="atlas-node-center" cx={node.x} cy={node.y} r="4" />
                     <text x={node.x} y={node.y + 43} textAnchor="middle" className="atlas-node-label">{node.label}</text>
-                    <text x={node.x} y={node.y + 59} textAnchor="middle" className="atlas-node-score">{node.mastery === null ? "NOT ASSESSED" : node.mastery + "%"}</text>
+                    <text x={node.x} y={node.y + 59} textAnchor="middle" className="atlas-node-score">{node.mastery === null ? "Not assessed" : node.mastery + "%"}</text>
                   </g>;
                 })}
               </g>
@@ -169,15 +169,14 @@ export default function KnowledgeAtlas({
           </div>
         </div>
         <aside className="atlas-inspector" aria-live="polite">
-          <div className="inspector-top"><span className="inspector-label">SELECTED CONCEPT</span><span className={`status-chip status-${selected.status}`}>{statusLabels[selected.status]}</span></div>
-          <div className="inspector-index">{String(nodes.findIndex(node => node.id === selected.id) + 1).padStart(2, "0")} / {String(nodes.length).padStart(2, "0")}</div>
+          <div className="inspector-top"><span className="inspector-label">Selected</span><span className={`status-chip status-${selected.status}`}>{statusLabels[selected.status]}</span></div>
           <h3>{selected.label}</h3><p className="inspector-description">{selected.description}</p>
-          <div className="inspector-mastery"><div><span>UNDERSTANDING</span><strong>{selected.mastery === null ? "—" : selected.mastery + "%"}</strong></div>
+          <div className="inspector-mastery"><div><span>Understanding</span><strong>{selected.mastery === null ? "—" : selected.mastery + "%"}</strong></div>
             {selected.mastery !== null && <div className="inspector-meter"><span style={{ width: selected.mastery + "%" }} /></div>}</div>
-          <div className="inspector-evidence"><span>EVIDENCE RECORDS</span><strong>{selected.evidenceCount}</strong></div>
-          <div className="inspector-next"><span>NEXT LEARNING MOVE</span><p>{selected.nextStep}</p></div>
+          <div className="inspector-evidence"><span>Evidence records</span><strong>{selected.evidenceCount}</strong></div>
+          <div className="inspector-next"><span>Next step</span><p>{selected.nextStep}</p></div>
           <div className="inspector-foot">Select another node to compare concepts and trace connections.</div>
-          {onOpenConcept && <button className="inspector-open-button" onClick={() => onOpenConcept(selected.id)}>Open concept workspace <span aria-hidden="true">→</span></button>}
+          {onOpenConcept && <button className="inspector-open-button" onClick={() => onOpenConcept(selected.id)}>Open this concept</button>}
         </aside>
       </div>
     </section>
