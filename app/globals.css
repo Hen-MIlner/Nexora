@@ -155,6 +155,13 @@ label{display:grid;gap:6px;font-weight:700}
 .hint-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .hint-button{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--marker);font-weight:700}
 
+.session-main>.change-card{display:grid;gap:10px;justify-items:start;border:2px solid var(--blue)}
+.change-card p{display:flex;align-items:center;gap:12px;margin:2px 0;color:var(--muted)}
+.change-card b{font:800 40px var(--font-display),sans-serif;color:var(--ink)}
+.change-meter{justify-self:stretch;height:10px;background:var(--grid);border-radius:99px;overflow:hidden}
+.change-meter span{display:block;height:100%;background:var(--blue);animation:grow .9s ease-out}
+@keyframes grow{from{width:0}}
+
 /* Learning studio */
 .ls-frame>*+*,.ls-workspace>*+*{margin-top:22px}
 .ls-header{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.ls-header-stat{display:grid;text-align:right}

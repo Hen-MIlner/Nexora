@@ -135,6 +135,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [hints, setHints] = useState<string[]>([]);
+  const [change, setChange] = useState<{ concept: string; from: number | null; to: number; nodeId?: string } | null>(null);
   const [hintBusy, setHintBusy] = useState(false);
   const [hintError, setHintError] = useState("");
   // Bumped whenever the question changes, so a late hint for an old question is dropped.
@@ -142,6 +143,7 @@ export default function Home() {
 
   function clearHints() {
     hintRound.current += 1;
+    setChange(null);
     setHints([]);
     setHintBusy(false);
     setHintError("");
@@ -184,6 +186,13 @@ export default function Home() {
       setResult(next);
       setSession(next.session);
       if (payload.action === "respond") {
+        const answered = payload.session as LearningSessionState;
+        const concept = answered.question.concept;
+        const before = progressRecords.find(item => item.topic === answered.topic && item.concept === concept);
+        const from = before ? Number(before.mastery_score) : null;
+        const to = next.guestMode ? updateMastery(from ?? 0, next.evaluation?.score ?? next.mastery, Number(before?.evidence_count ?? 0) + 1) : next.mastery;
+        const node = isMathsSubject(answered.subject) ? demoNodes.find(item => item.label.toLowerCase() === concept.trim().toLowerCase()) : undefined;
+        setChange({ concept, from, to, nodeId: node?.id });
         if (next.guestMode) {
           const submittedSession = payload.session as LearningSessionState;
           const submittedAnswer = String(payload.answer ?? "");
@@ -453,6 +462,17 @@ export default function Home() {
                       <p className="question-help">Think it through and explain your reasoning. It is okay if you are unsure — that helps NEXORA work out what to teach next.</p>
                     </div>
                     {result.explanation && <section className="explanation-card" aria-label="Concept explanation"><div className="explanation-heading"><Sparkles size={15} /> The idea to take away</div><p>{result.explanation}</p></section>}
+                    {change && (
+                      <section className="change-card" role="status">
+                        <div>
+                          <strong>{change.concept}</strong>
+                          <p><span>{change.from === null ? "Not practised yet" : `${Math.round(change.from)}%`}</span><ArrowRight size={18} aria-label="to" /><b>{Math.round(change.to)}%</b></p>
+                          <small>{change.from !== null && change.to < change.from ? "Worth another go. Mastery moves with each answer." : "Mastery builds with each answer."}</small>
+                        </div>
+                        <div className="change-meter" aria-hidden="true"><span style={{ width: `${change.to}%` }} /></div>
+                        {change.nodeId && <button type="button" className="text-action" onClick={() => { setSelectedConceptId(change.nodeId!); setSection("Knowledge map"); }}>See it on the map</button>}
+                      </section>
+                    )}
                     {result.evaluation && (
                       <div className="feedback-card">
                         <div className="feedback-title"><CheckCircle2 size={17} /> Feedback on your last answer</div>

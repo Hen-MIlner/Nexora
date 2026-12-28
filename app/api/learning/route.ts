@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
-import { generateTutorReply } from "@/lib/ai/groq";
+import { AiProviderError, generateTutorReply } from "@/lib/ai/groq";
 import { DIAGNOSTIC_PROMPT, HINT_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
 import type { ChatMessage } from "@/lib/ai/types";
 import { conceptGuidance } from "@/lib/learning/concepts";
@@ -20,7 +20,8 @@ import type {
 } from "@/lib/learning/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+// Room for one retry: each AI request can take up to 25 seconds.
+export const maxDuration = 60;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -41,10 +42,25 @@ function cleanStringList(value: unknown): string[] {
 }
 
 function parseModelJson(reply: string): Record<string, unknown> {
-  const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const cleaned = reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1);
   const parsed: unknown = JSON.parse(cleaned);
   if (!isRecord(parsed)) throw new Error("The learning engine returned an invalid response.");
   return parsed;
+}
+
+// Ask for JSON and check it. A cut-off or malformed reply gets one more try, without the
+// structured output settings in case the provider rejected those.
+async function generateChecked<T>(messages: ChatMessage[], prompt: string, parse: (data: Record<string, unknown>) => T): Promise<T> {
+  try {
+    const { reply } = await generateTutorReply(messages, prompt, { json: true, maxTokens: 3000 });
+    return parse(parseModelJson(reply));
+  } catch (error) {
+    // Being rate limited, timing out or missing a key will not be fixed by asking again.
+    if (error instanceof AiProviderError && error.status !== 502) throw error;
+    console.warn("Retrying the learning step after a bad AI reply:", error);
+    const { reply } = await generateTutorReply(messages, prompt, { maxTokens: 3000 });
+    return parse(parseModelJson(reply));
+  }
 }
 
 function parseQuestion(value: unknown): LearningQuestion {
@@ -165,9 +181,7 @@ export async function POST(request: NextRequest) {
         role: "user",
         content: `Subject: ${subject}\nTopic: ${topic}\nCreate the first diagnostic question.${conceptGuidance(subject)}`,
       }];
-      const raw = await generateTutorReply(messages, DIAGNOSTIC_PROMPT);
-      const data = parseModelJson(raw.reply);
-      const question = parseQuestion(data.question);
+      const { data, question } = await generateChecked(messages, DIAGNOSTIC_PROMPT, data => ({ data, question: parseQuestion(data.question) }));
       const explanation = cleanText(data.explanation, 800) ?? "Answer in your own words. It is fine if you are unsure.";
       const nextAction = cleanText(data.nextAction, 300) ?? "Nexora will use your answer to choose what to teach next.";
       const session: LearningSessionState = {
@@ -218,10 +232,9 @@ export async function POST(request: NextRequest) {
           "Evaluate this answer using the four-dimension rubric and generate the next application question." + conceptGuidance(session.subject),
         ].join("\n"),
       }];
-      const raw = await generateTutorReply(messages, RESPONSE_PROMPT);
-      const data = parseModelJson(raw.reply);
-      const evaluation = parseEvaluation(data.evaluation, answer);
-      const question = parseQuestion(data.question);
+      const { data, evaluation, question } = await generateChecked(messages, RESPONSE_PROMPT, data => ({
+        data, evaluation: parseEvaluation(data.evaluation, answer), question: parseQuestion(data.question),
+      }));
       const explanation = cleanText(data.explanation, 1500) ?? evaluation.feedback;
       const nextAction = cleanText(data.nextAction, 300) ?? evaluation.nextStep;
       let savedProgress: unknown = null;

@@ -28,6 +28,7 @@ export class AiProviderError extends Error {
 export async function generateTutorReply(
   messages: ChatMessage[],
   systemPrompt: string = TUTOR_SYSTEM_PROMPT,
+  options: { json?: boolean; maxTokens?: number } = {},
 ): Promise<TutorReply> {
   const apiKey = process.env.GROQ_API_KEY;
 
@@ -35,6 +36,7 @@ export async function generateTutorReply(
     throw new AiProviderError("The AI tutor is not configured yet.", 503);
   }
 
+  const model = process.env.GROQ_MODEL || DEFAULT_MODEL;
   let response: Response;
 
   try {
@@ -45,9 +47,14 @@ export async function generateTutorReply(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || DEFAULT_MODEL,
+        model,
         temperature: 0.5,
-        max_completion_tokens: 1200,
+        max_completion_tokens: options.maxTokens ?? 1200,
+        ...(options.json ? {
+          response_format: { type: "json_object" },
+          // Reasoning tokens count towards the limit, so keep them short.
+          ...(model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
+        } : {}),
         messages: [
           { role: "system", content: systemPrompt },
           ...messages,
