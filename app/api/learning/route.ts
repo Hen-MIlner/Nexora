@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateTutorReply } from "@/lib/ai/groq";
-import { DIAGNOSTIC_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
+import { DIAGNOSTIC_PROMPT, HINT_PROMPT, RESPONSE_PROMPT } from "@/lib/ai/learning-prompts";
 import type { ChatMessage } from "@/lib/ai/types";
 import { conceptGuidance } from "@/lib/learning/concepts";
 import {
@@ -180,6 +180,27 @@ export async function POST(request: NextRequest) {
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
+    if (body.action === "hint") {
+      const level = body.level;
+      if (!isSession(body.session) || (level !== 1 && level !== 2 && level !== 3)) {
+        return NextResponse.json({ error: "A valid learning session and hint level are required." }, { status: 400 });
+      }
+      const session = body.session;
+      const attempt = cleanText(body.attempt, 3000);
+      const messages: ChatMessage[] = [{
+        role: "user",
+        content: [
+          `Subject: ${session.subject}`,
+          `Topic: ${session.topic}`,
+          `Question: ${session.question.prompt}`,
+          `Hint level: ${level}`,
+          `Student attempt so far: ${attempt ?? "nothing yet"}`,
+        ].join("\n"),
+      }];
+      const { reply } = await generateTutorReply(messages, HINT_PROMPT);
+      return NextResponse.json({ hint: reply.slice(0, 800) }, { headers: { "Cache-Control": "no-store" } });
+    }
+
     if (body.action === "respond") {
       if (!isSession(body.session) || !cleanText(body.answer, 3000)) {
         return NextResponse.json({ error: "A valid learning session and answer are required." }, { status: 400 });
@@ -246,7 +267,7 @@ export async function POST(request: NextRequest) {
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    return NextResponse.json({ error: "Action must be diagnose or respond." }, { status: 400 });
+    return NextResponse.json({ error: "Action must be diagnose, hint or respond." }, { status: 400 });
   } catch (error) {
     if (error instanceof Error && "status" in error && typeof error.status === "number") {
       return NextResponse.json({ error: error.message }, { status: error.status });

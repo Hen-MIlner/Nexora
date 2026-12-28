@@ -1,10 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, ArrowRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
   GraduationCap, Library, Loader2, RotateCcw, Send, Sparkles, Target,
-  TrendingUp, X, Sun, Moon, ChevronDown,
+  TrendingUp, X, Sun, Moon, ChevronDown, Lightbulb,
 } from "lucide-react";
 import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 import LearningSuite from "@/components/learning-suite";
@@ -134,6 +134,39 @@ export default function Home() {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [hints, setHints] = useState<string[]>([]);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [hintError, setHintError] = useState("");
+  // Bumped whenever the question changes, so a late hint for an old question is dropped.
+  const hintRound = useRef(0);
+
+  function clearHints() {
+    hintRound.current += 1;
+    setHints([]);
+    setHintBusy(false);
+    setHintError("");
+  }
+
+  async function requestHint() {
+    if (!session || busy || hintBusy || hints.length >= 3) return;
+    const round = hintRound.current;
+    setHintBusy(true);
+    setHintError("");
+    try {
+      const response = await fetch("/api/learning", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "hint", session, level: hints.length + 1, attempt: answer.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.hint) throw new Error(data.error || "Nexora could not give a hint. Try again.");
+      if (round === hintRound.current) setHints(current => [...current, String(data.hint)]);
+    } catch (err) {
+      if (round === hintRound.current) setHintError(err instanceof Error ? err.message : "Nexora could not give a hint. Try again.");
+    } finally {
+      if (round === hintRound.current) setHintBusy(false);
+    }
+  }
 
   async function callEngine(payload: Record<string, unknown>) {
     setBusy(true);
@@ -147,6 +180,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nexora could not respond. Try again.");
       const next = data as EngineResult;
+      clearHints();
       setResult(next);
       setSession(next.session);
       if (payload.action === "respond") {
@@ -213,6 +247,7 @@ export default function Home() {
   }
 
   function resetSession() {
+    clearHints();
     setSession(null);
     setResult(null);
     setAnswer("");
@@ -437,6 +472,16 @@ export default function Home() {
                         <div className="next-step"><strong>Next step</strong><span>{result.nextAction}</span></div>
                       </div>
                     )}
+                    <section className="hint-box" aria-live="polite">
+                      {hints.length > 0 && <ol>{hints.map((hint, index) => <li key={index}><strong>Hint {index + 1}</strong><p>{hint}</p></li>)}</ol>}
+                      {hintError && <div className="engine-error"><X size={15} /> {hintError}</div>}
+                      <div className="hint-actions">
+                        <button type="button" className="hint-button" onClick={requestHint} disabled={busy || hintBusy || hints.length >= 3}>
+                          {hintBusy ? <><Loader2 className="spin" size={16} /> Thinking of a hint</> : <><Lightbulb size={16} /> {hints.length === 0 ? "Give me a hint" : hints.length >= 3 ? "All hints used" : "Another hint"}</>}
+                        </button>
+                        <small>{hints.length >= 3 ? "Now try it in your own words." : `${3 - hints.length} left. Hints never give the answer away.`}</small>
+                      </div>
+                    </section>
                     <form className="answer-form" onSubmit={submitAnswer}>
                       <label htmlFor="learning-answer">Your thinking</label>
                       <textarea id="learning-answer" value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Write your answer here. Show how you worked it out..." rows={4} maxLength={3000} required disabled={busy} />

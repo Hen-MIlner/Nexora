@@ -148,6 +148,13 @@ label{display:grid;gap:6px;font-weight:700}
 .map-stat{display:flex;justify-content:space-between;padding:6px 0}.map-branch-node{padding:6px 0}.map-branch-dot{width:10px;height:10px;border-radius:50%;background:var(--tone);flex:none}
 .method-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}.method-title{grid-column:1/-1}.method-step{display:grid;border-top:2px solid var(--line);padding-top:10px}
 
+.session-main>.hint-box{background:none;border:0;padding:0}
+.hint-box ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
+.hint-box li{background:var(--sheet);border:1px solid var(--line);border-left:5px solid var(--marker);border-radius:10px;padding:14px 18px}
+.hint-box li p{margin:4px 0 0;white-space:pre-wrap}
+.hint-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.hint-button{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--marker);font-weight:700}
+
 /* Learning studio */
 .ls-frame>*+*,.ls-workspace>*+*{margin-top:22px}
 .ls-header{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.ls-header-stat{display:grid;text-align:right}
