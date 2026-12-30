@@ -1,0 +1,18 @@
+{
+  "name": "nexora-demo-video",
+  "private": true,
+  "scripts": {
+    "capture": "node capture.js",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Demo out/nexora-demo.mp4"
+  },
+  "dependencies": {
+    "remotion": "4.0.552",
+    "@remotion/cli": "4.0.552",
+    "@fontsource/atkinson-hyperlegible": "^5.2.0",
+    "@fontsource/bricolage-grotesque": "^5.2.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": { "playwright": "^1.55.0", "@types/react": "^19.1.8", "typescript": "^5.8.3" }
+}

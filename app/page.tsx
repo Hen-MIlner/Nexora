@@ -134,6 +134,7 @@ export default function Home() {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showExample, setShowExample] = useState(false);
   const [hints, setHints] = useState<string[]>([]);
   const [change, setChange] = useState<{ concept: string; from: number | null; to: number; nodeId?: string } | null>(null);
   const [hintBusy, setHintBusy] = useState(false);
@@ -287,14 +288,18 @@ export default function Home() {
   const active = Boolean(session && result);
   const liveNodes = useMemo(() => demoNodes.map((node) => {
     const saved = progressOverrides[node.id];
-    if (!saved) return node;
+    // Without the example student, a concept shows only what this student has practised.
+    if (!saved) return showExample ? node : { ...node, mastery: null, evidenceCount: 0, status: "not_assessed" as const, nextStep: "Answer a question on this concept to find your starting point." };
     const status: AtlasNode["status"] = saved.mastery >= 70 ? "secure" : saved.mastery >= 40 ? "developing" : "needs_attention";
     return { ...node, mastery: saved.mastery, evidenceCount: saved.evidenceCount, nextStep: saved.nextStep, status };
-  }), [progressOverrides]);
+  }), [progressOverrides, showExample]);
   const selectedConcept = liveNodes.find((node) => node.id === selectedConceptId) ?? liveNodes[0];
   const overallMastery = progressRecords.length ? Math.round(progressRecords.reduce((sum, record) => sum + Number(record.mastery_score), 0) / progressRecords.length) : 0;
   const secureCount = liveNodes.filter((node) => node.status === "secure").length;
   const attentionCount = liveNodes.filter((node) => node.status === "needs_attention").length;
+  const assessedCount = liveNodes.filter((node) => node.mastery !== null).length;
+  const mapSummary = assessedCount === 0 ? `${liveNodes.length} concepts to discover. Your map fills in as you answer.` : `${secureCount} secure, ${attentionCount} needing attention, ${liveNodes.length - assessedCount} not assessed yet.`;
+  const exampleSwitch = <button type="button" className="text-action" aria-pressed={showExample} onClick={() => setShowExample(current => !current)}>{showExample ? "Show my own map" : "Show example student"}</button>;
   const practiceEvidenceCount = progressRecords.reduce((sum, item) => sum + Number(item.evidence_count), 0);
   useEffect(() => {
     let cancelled = false;
@@ -350,10 +355,10 @@ export default function Home() {
             </section>
 
             <div className="overview-section-heading">
-              <div><h2>How your ideas connect</h2><p>{secureCount} secure, {attentionCount} needing attention, out of {liveNodes.length} concepts. Includes sample data.</p></div>
-              <button className="text-action" onClick={() => setSection("Knowledge map")}>Open full map</button>
+              <div><h2>How your ideas connect</h2><p>{mapSummary}{showExample ? " Showing an example student." : ""}</p></div>
+              <div className="heading-actions">{exampleSwitch}<button className="text-action" onClick={() => setSection("Knowledge map")}>Open full map</button></div>
             </div>
-            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Linear equations" subtitle="Select a concept to see where it stands." demo initialSelectedId={selectedConceptId} onSelectConcept={setSelectedConceptId} onOpenConcept={openConcept} />
+            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Linear equations" subtitle="Select a concept to see where it stands." demo={showExample} initialSelectedId={selectedConceptId} onSelectConcept={setSelectedConceptId} onOpenConcept={openConcept} />
 
             <section className="overview-lower">
               <div className="subject-launcher">
@@ -366,7 +371,7 @@ export default function Home() {
                 <p>{progressLoading ? "Loading your practice." : practiceEvidenceCount > 0 ? "This is saved in this browser and shown on your map." : "Answer your first question and it will show up here."}</p>
               </div>
             </section>
-            <div className="demo-disclaimer">Demo: map figures are sample data until you practise. Your answers are assessed by the Nexora learning engine.</div>
+            <div className="demo-disclaimer">Your answers are assessed by the Nexora learning engine. The example student is sample data.</div>
           </div>
         )}
 
@@ -383,7 +388,7 @@ export default function Home() {
             <div className="page-intro"><h1>{selectedSubject}.</h1><p>Your topics and learning pathways, in one place.</p></div>
             <div className="subject-workspace-heading"><div><h2>Choose what to work on.</h2></div><button className="quiet-button" onClick={() => setSection("My subjects")}>All subjects <ArrowRight size={15}/></button></div>
             <div className="topic-list">{(subjectTopics[selectedSubject] ?? []).map((item, index) => <div className="topic-row" key={item}><span>{String(index + 1).padStart(2,"0")}</span><strong>{item}</strong><button onClick={() => { setSubject(selectedSubject); setTopic(item); resetSession(); setSection("Start learning"); }}>Start learning <ArrowRight size={15}/></button></div>)}</div>
-            {selectedSubject === "Mathematics" && <div className="subject-map-link"><div><strong>Linear equations knowledge map</strong><span>Explore the 8 connected sample concepts.</span></div><button onClick={() => setSection("Knowledge map")}>Open map <ArrowRight size={15}/></button></div>}
+            {selectedSubject === "Mathematics" && <div className="subject-map-link"><div><strong>Linear equations knowledge map</strong><span>Explore the 8 connected concepts.</span></div><button onClick={() => setSection("Knowledge map")}>Open map <ArrowRight size={15}/></button></div>}
             <div className="demo-disclaimer">Topics and pathways are illustrative demo content, not a connected school curriculum.</div>
           </div>
         )}
@@ -392,8 +397,8 @@ export default function Home() {
           <div className="concept-page">
             <div className="page-intro"><h1>{selectedConcept.label}.</h1><p>{selectedConcept.description}</p></div>
             <div className="concept-detail-grid">
-              <section className="concept-detail-main"><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "Not assessed" : `% mastery, ${progressOverrides[selectedConcept.id] ? "from your practice" : "sample"}`}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
-              <aside className="concept-detail-side"><strong>{selectedConcept.evidenceCount}</strong><span>Sample evidence items</span><div className={"record-status " + selectedConcept.status.replaceAll("_","-")}>{selectedConcept.status.replaceAll("_"," ")}</div></aside>
+              <section className="concept-detail-main"><div className="concept-mastery">{selectedConcept.mastery === null ? "—" : selectedConcept.mastery}<small>{selectedConcept.mastery === null ? "Not assessed" : `% mastery, ${progressOverrides[selectedConcept.id] ? "from your practice" : "example student"}`}</small></div><p>{selectedConcept.nextStep}</p><button className="focus-button" onClick={() => openStudyTopic("Mathematics", selectedConcept.label)}>Start a learning session <ArrowRight size={16}/></button></section>
+              <aside className="concept-detail-side"><strong>{selectedConcept.evidenceCount}</strong><span>Evidence items</span><div className={"record-status " + selectedConcept.status.replaceAll("_","-")}>{selectedConcept.status.replaceAll("_"," ")}</div></aside>
             </div>
             <div className="concept-related"><div><h2>Explore the wider picture.</h2></div><div className="related-concept-list">{demoEdges.filter(edge => edge.source === selectedConcept.id || edge.target === selectedConcept.id).map(edge => { const relatedId = edge.source === selectedConcept.id ? edge.target : edge.source; const related = liveNodes.find(node => node.id === relatedId); return related ? <button key={related.id} onClick={() => openConcept(related.id)}>{related.label}<ArrowRight size={15}/></button> : null; })}</div></div>
           </div>
@@ -406,8 +411,9 @@ export default function Home() {
               <h1>Knowledge is connected.</h1>
               <p>Choose a concept to inspect its mastery, evidence and next learning move. Related concepts stay highlighted as you explore.</p>
             </div>
-            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind the sample learner's understanding." demo initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
-            <div className="demo-disclaimer">Practice scores update from your answers and persist in this browser. Unchanged nodes remain illustrative sample data; relationships show the example mathematics pathway.</div>
+            <div className="heading-actions">{exampleSwitch}</div>
+            <KnowledgeAtlas nodes={liveNodes} edges={demoEdges} title="Mathematics · Linear equations" subtitle="Select a node to see the evidence behind it." demo={showExample} initialSelectedId={selectedConceptId} onOpenConcept={openConcept} />
+            <div className="demo-disclaimer">{mapSummary} Scores come from your answers and are saved in this browser.</div>
           </div>
         )}
 
