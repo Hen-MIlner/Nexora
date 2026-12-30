@@ -9,6 +9,7 @@ import {
 import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 import LearningSuite from "@/components/learning-suite";
 import Constellation from "@/components/constellation";
+import { parseTutorJson } from "@/lib/learning/plain-maths";
 import { updateMastery } from "@/lib/learning/engine";
 import { isMathsSubject } from "@/lib/learning/concepts";
 import type {
@@ -162,7 +163,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "hint", session, level: hints.length + 1, attempt: answer.trim() }),
       });
-      const data = await response.json();
+      const data = parseTutorJson(await response.text());
       if (!response.ok || !data.hint) throw new Error(data.error || "Nexora could not give a hint. Try again.");
       if (round === hintRound.current) setHints(current => [...current, String(data.hint)]);
     } catch (err) {
@@ -181,7 +182,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = parseTutorJson(await response.text());
       if (!response.ok) throw new Error(data.error || "Nexora could not respond. Try again.");
       const next = data as EngineResult;
       clearHints();

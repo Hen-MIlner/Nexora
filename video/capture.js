@@ -1,10 +1,14 @@
 // Usage: node capture.js [url]. With no url it records localhost with scripted AI replies.
+// AI_URL=https://your-site records this build with real replies from that site's /api/learning
+// (run with NODE_USE_ENV_PROXY=1 if you are behind a proxy). ANSWER_DIR=folder lets you read each
+// real question and write answer1.txt and answer2.txt in reply.
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 
 const url = process.argv[2] || "http://localhost:3000";
-const scripted = new URL(url).hostname === "localhost";
+const aiUrl = process.env.AI_URL;
+const scripted = !aiUrl && new URL(url).hostname === "localhost";
 const dir = path.join(__dirname, "public", "shots");
 const answers = [
   "I subtract 3 from both sides so the equation stays balanced, which gives 2x = 8.",
@@ -15,6 +19,32 @@ const hints = [
   "Look at the + 3 beside 2x. Which operation would undo adding 3?",
 ];
 const question = (prompt) => ({ prompt, concept: "Distributive property", questionType: "short_answer" });
+
+// Sends the app's tutor requests to a deployed site, and keeps each question so it can be answered.
+let latest = null;
+async function liveAi(page) {
+  await page.route("**/api/learning", async (route) => {
+    const body = route.request().postData();
+    const response = await fetch(new URL("/api/learning", aiUrl), { method: "POST", headers: { "content-type": "application/json" }, body });
+    const text = await response.text();
+    console.log(response.status, text.slice(0, 700));
+    const parsed = JSON.parse(text);
+    if (parsed.question) latest = parsed.question.prompt;
+    await route.fulfill({ status: response.status, contentType: "application/json", body: text });
+  });
+}
+
+async function answerFor(number) {
+  const folder = process.env.ANSWER_DIR;
+  if (!folder) return answers[number - 1];
+  fs.writeFileSync(path.join(folder, `question${number}.txt`), latest);
+  const file = path.join(folder, `answer${number}.txt`);
+  for (let tries = 0; tries < 600; tries += 1) {
+    if (fs.existsSync(file)) return fs.readFileSync(file, "utf8").trim();
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  throw new Error(`No ${file}`);
+}
 
 async function scriptAi(page) {
   let answered = 0;
@@ -55,6 +85,7 @@ async function scriptAi(page) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   if (scripted) await scriptAi(page);
+  if (aiUrl) await liveAi(page);
   const shots = [];
 
   // Scrolls `selector` into view and records it, noting where the camera should look.
@@ -106,14 +137,16 @@ async function scriptAi(page) {
     await shot("hint", ".hint-box", 3);
   }
 
-  await type("answer", answers[0]);
+  await type("answer", await answerFor(1));
   await submit();
   await shot("feedback", ".feedback-card", 6, "start");
   await shot("grow", ".change-card", 3);
-  await type("again", answers[1]);
+  await type("again", await answerFor(2));
   await submit();
   await shot("grow2", ".change-card", 3.5);
-  await page.getByRole("button", { name: "See it on the map" }).click();
+  const toMap = page.getByRole("button", { name: "See it on the map" });
+  if (await toMap.count()) await toMap.click();
+  else await page.getByRole("button", { name: "Knowledge map" }).first().click();
   await shot("finish", ".atlas-module", 5);
 
   fs.writeFileSync(path.join(__dirname, "src", "shots.json"), JSON.stringify({ scripted, shots }, null, 1));
