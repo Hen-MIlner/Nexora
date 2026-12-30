@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import KnowledgeAtlas, { AtlasEdge, AtlasNode } from "@/components/knowledge-atlas";
 import LearningSuite from "@/components/learning-suite";
+import Constellation from "@/components/constellation";
 import { updateMastery } from "@/lib/learning/engine";
 import { isMathsSubject } from "@/lib/learning/concepts";
 import type {
@@ -86,7 +87,7 @@ export default function Home() {
   const [section, setSection] = useState<Section>("Overview");
   const [selectedConceptId, setSelectedConceptId] = useState("distributive");
   const [selectedSubject, setSelectedSubject] = useState("Mathematics");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [progressOverrides, setProgressOverrides] = useState<Record<string, ProgressOverride>>({});
   const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([]);
   const [recentEvidence, setRecentEvidence] = useState<EvidenceRecord[]>([]);
@@ -121,12 +122,12 @@ export default function Home() {
   }
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("nexora-theme");
+    const saved = window.localStorage.getItem("nexora-theme-v2");
     if (saved === "light" || saved === "dark") setTheme(saved);
     void refreshProgress();
   }, []);
 
-  useEffect(() => { window.localStorage.setItem("nexora-theme", theme); }, [theme]);
+  useEffect(() => { window.localStorage.setItem("nexora-theme-v2", theme); }, [theme]);
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [session, setSession] = useState<LearningSessionState | null>(null);
@@ -345,13 +346,14 @@ export default function Home() {
           <div className="overview-page">
             <section className="next-card">
               <div className="next-copy">
-                <p className="next-lead">Your next step</p>
+                <p className="next-lead">Don&apos;t just get the answer. Understand it.</p>
                 <h1><mark>{recommendation?.recommendation ?? "Finding your next step."}</mark></h1>
                 <p>{recommendation?.explanation ?? "Nexora is checking your latest practice."}</p>
                 <button className="focus-button" disabled={!recommendation} onClick={() => { if (!recommendation) return; if (recommendation.topic) openStudyTopic(recommendation.subject ?? "Learning", recommendation.topic); else setSection("Start learning"); }}>{recommendation?.topic ? "Practise this concept" : "Start a session"} <ArrowRight size={17} /></button>
                 {recommendation?.source === "fallback" && <small className="recommendation-note">{recommendation.guestMode ? "Based on practice saved in this browser." : "Rule-based suggestion while AI is unavailable."}</small>}
               </div>
-              {recommendation?.exercise && <div className="recommendation-exercise"><strong>Try this</strong><p>{recommendation.exercise}</p>{recommendation.mastery != null && <><div className="focus-meter"><span style={{ width: `${recommendation.mastery}%` }} /></div><small>{recommendation.concept}: {Math.round(recommendation.mastery)}% mastery</small></>}</div>}
+              <Constellation nodes={liveNodes} edges={demoEdges} onOpen={openConcept} />
+              {recommendation?.exercise && <div className="recommendation-exercise"><strong>Try this</strong><p>{recommendation.exercise}</p></div>}
             </section>
 
             <div className="overview-section-heading">

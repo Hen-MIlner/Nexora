@@ -65,7 +65,13 @@ async function scriptAi(page) {
     const box = await target.boundingBox();
     const file = `shots/${String(shots.length).padStart(2, "0")}.png`;
     await page.screenshot({ path: path.join(__dirname, "public", file) });
-    shots.push({ scene, file, seconds, focus: box });
+    // Scores shown on screen, so the video can animate the same numbers.
+    let score;
+    if (selector === ".change-card") {
+      const number = async (css) => parseInt(await page.locator(css).first().innerText(), 10) || 0;
+      score = { concept: await page.locator(".change-card strong").first().innerText(), from: await number(".change-card p span"), to: await number(".change-card b") };
+    }
+    shots.push({ scene, file, seconds, focus: box, score });
   }
   async function type(scene, text) {
     const field = page.locator("#learning-answer");

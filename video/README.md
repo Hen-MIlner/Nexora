@@ -23,6 +23,8 @@ npm run capture
 The voiceover lines are in `narration.json`. To change them, run
 `python narrate.py <model folder>` (see the top of that file).
 
+Run `python music.py` once to write the background track (needs numpy and soundfile).
+
 Preview, then export to `out/nexora-demo.mp4`:
 
 ```bash
