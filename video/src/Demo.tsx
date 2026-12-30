@@ -1,8 +1,9 @@
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/bricolage-grotesque/800.css";
-import { AbsoluteFill, Easing, Img, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import data from "./shots.json";
+import voice from "./voice.json";
 
 const body = "Atkinson Hyperlegible";
 const display = "Bricolage Grotesque";
@@ -11,7 +12,13 @@ export const FPS = 30;
 const INK = "#17214a", PAPER = "#f7f9fd", BLUE = "#2746d0", MARKER = "#ffe45c", GRID = "#e3e9f7";
 const WIN = { w: 1600, h: 900, x: 160, y: 40 };
 const VIEW = { w: 1280, h: 720 };
-const INTRO = 4 * FPS, PROBLEM = 4 * FPS, OUTRO = 6 * FPS;
+// Each part lasts at least as long as its narration, with a short breath either side.
+const LEAD = 6, TAIL = 12;
+const spoken = (name: string) => Math.ceil(((voice as Record<string, number>)[name] ?? 0) * FPS) + LEAD + TAIL;
+const INTRO = Math.max(3 * FPS, spoken("intro")), PROBLEM = Math.max(4 * FPS, spoken("problem")), OUTRO = Math.max(4 * FPS, spoken("outro"));
+const Voice = ({ name }: { name: string }) => (
+  <Sequence from={LEAD} layout="none"><Audio src={staticFile(`voice/${name}.wav`)} /></Sequence>
+);
 
 const captions: Record<string, string> = {
   map: "Every student starts with a blank map.",
@@ -34,7 +41,7 @@ const scenes = data.shots.reduce<Scene[]>((list, shot) => {
   return list;
 }, []);
 const framesOf = (shot: Shot) => Math.max(1, Math.round(shot.seconds * FPS));
-const sceneFrames = (scene: Scene) => scene.shots.reduce((total, shot) => total + framesOf(shot), 0);
+const sceneFrames = (scene: Scene) => Math.max(spoken(scene.name), scene.shots.reduce((total, shot) => total + framesOf(shot), 0));
 export const totalFrames = INTRO + PROBLEM + OUTRO + scenes.reduce((total, scene) => total + sceneFrames(scene), 0);
 
 const ease = { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.45, 0, 0.2, 1) } as const;
@@ -105,14 +112,14 @@ export const Demo = () => {
   let from = INTRO + PROBLEM;
   return (
     <AbsoluteFill>
-      <Sequence durationInFrames={INTRO}><Card lead="Nexora" title="It teaches, not just answers." /></Sequence>
-      <Sequence from={INTRO} durationInFrames={PROBLEM}><Card lead="Ask an AI for help and you often just get the answer." title="But did you learn it?" /></Sequence>
+      <Sequence durationInFrames={INTRO}><Voice name="intro" /><Card lead="Nexora" title="It teaches, not just answers." /></Sequence>
+      <Sequence from={INTRO} durationInFrames={PROBLEM}><Voice name="problem" /><Card lead="Ask an AI for help and you often just get the answer." title="But did you learn it?" /></Sequence>
       {scenes.map((scene) => {
         const start = from;
         from += sceneFrames(scene);
-        return <Sequence key={scene.name} from={start} durationInFrames={sceneFrames(scene)}><SceneView scene={scene} /></Sequence>;
+        return <Sequence key={scene.name} from={start} durationInFrames={sceneFrames(scene)}><Voice name={scene.name} /><SceneView scene={scene} /></Sequence>;
       })}
-      <Sequence from={from} durationInFrames={OUTRO}><Card lead="Nexora" title="Understanding you can see." foot="nexora-gamma-eight-19.vercel.app" /></Sequence>
+      <Sequence from={from} durationInFrames={OUTRO}><Voice name="outro" /><Card lead="Nexora" title="Understanding you can see." foot="nexora-gamma-eight-19.vercel.app" /></Sequence>
     </AbsoluteFill>
   );
 };

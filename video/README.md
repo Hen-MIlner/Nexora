@@ -20,6 +20,9 @@ Or record from `npm run dev` in the project root with scripted AI replies
 npm run capture
 ```
 
+The voiceover lines are in `narration.json`. To change them, run
+`python narrate.py <model folder>` (see the top of that file).
+
 Preview, then export to `out/nexora-demo.mp4`:
 
 ```bash
